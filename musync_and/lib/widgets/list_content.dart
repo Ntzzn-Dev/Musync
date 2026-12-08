@@ -8,6 +8,7 @@ import 'package:musync_and/helpers/enum_helpers.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:musync_and/helpers/database_helper.dart';
 import 'package:musync_and/services/playlists.dart';
+import 'package:musync_and/services/fetch_songs.dart';
 import 'package:musync_and/themes.dart';
 import 'package:musync_and/helpers/menu_helper.dart';
 import 'package:musync_and/widgets/popup_option.dart';
@@ -467,6 +468,11 @@ class _ListContentState extends ListContentState {
   }
 
   Widget _artworkFor(MediaItem item) {
+    const placeholder = SizedBox(
+      width: 55,
+      height: 45,
+      child: Icon(Icons.music_note),
+    );
     final artUri = item.artUri;
     if (artUri != null && artUri.scheme == 'file') {
       return Image.file(
@@ -485,7 +491,26 @@ class _ListContentState extends ListContentState {
         fit: BoxFit.cover,
       );
     }
-    return const SizedBox(width: 55, height: 45, child: Icon(Icons.music_note));
+    final songId = item.extras?['songId'];
+    if (songId is int) {
+      return FutureBuilder(
+        future: loadArtwork(songId),
+        builder: (context, snapshot) {
+          final bytes = snapshot.data;
+          if (bytes != null) {
+            return Image.memory(
+              bytes,
+              width: 55,
+              height: 45,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+            );
+          }
+          return placeholder;
+        },
+      );
+    }
+    return placeholder;
   }
 
   void toggleSelecao(

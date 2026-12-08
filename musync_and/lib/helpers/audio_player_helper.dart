@@ -125,42 +125,14 @@ Future<List<MediaItem>> reorderMusics(
       );
       break;
     case ModeOrderEnum.dataAZ:
-      ordenadas = [...songs]..sort((a, b) {
-        try {
-          final rawA = a.extras?['lastModified'];
-          final rawB = b.extras?['lastModified'];
-
-          final dateA = rawA is String ? DateTime.tryParse(rawA) : null;
-          final dateB = rawB is String ? DateTime.tryParse(rawB) : null;
-
-          if (dateA == null || dateB == null) {
-            return 0;
-          }
-          return dateA.compareTo(dateB);
-        } catch (e) {
-          log('Erro durante sort por data: $e');
-          return 0;
-        }
-      });
+      final dates = _songDates(songs);
+      ordenadas = [...songs]
+        ..sort((a, b) => (dates[a.id] ?? 0).compareTo(dates[b.id] ?? 0));
       break;
     case ModeOrderEnum.dataZA:
-      ordenadas = [...songs]..sort((a, b) {
-        try {
-          final rawA = a.extras?['lastModified'];
-          final rawB = b.extras?['lastModified'];
-
-          final dateA = rawA is String ? DateTime.tryParse(rawA) : null;
-          final dateB = rawB is String ? DateTime.tryParse(rawB) : null;
-
-          if (dateA == null || dateB == null) {
-            return 0;
-          }
-          return dateB.compareTo(dateA);
-        } catch (e) {
-          log('Erro durante sort por data: $e');
-          return 0;
-        }
-      });
+      final dates = _songDates(songs);
+      ordenadas = [...songs]
+        ..sort((a, b) => (dates[b.id] ?? 0).compareTo(dates[a.id] ?? 0));
       break;
     case ModeOrderEnum.manual:
       if (order != null && order.length == songs.length) {
@@ -184,6 +156,11 @@ Future<List<MediaItem>> reorderMusics(
   }
   return ordenadas;
 }
+
+Map<String, int> _songDates(List<MediaItem> songs) => {
+  for (final song in songs)
+    song.id: DateTime.tryParse(song.extras?['lastModified'] ?? '')?.millisecondsSinceEpoch ?? 0,
+};
 
 /* DELETE */
 Future<void> deletarMusicas(

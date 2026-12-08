@@ -1,11 +1,16 @@
-import 'dart:io';
 import 'package:audio_service/audio_service.dart';
-import 'package:musync_and/services/playlists.dart';
 import 'package:on_audio_query/on_audio_query.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:path_provider/path_provider.dart';
+import 'dart:typed_data';
 
 OnAudioQuery onAudioQuery = OnAudioQuery();
+final Map<int, Future<Uint8List?>> _artworkCache = {};
+
+Future<Uint8List?> loadArtwork(int songId) =>
+    _artworkCache.putIfAbsent(
+      songId,
+      () => onAudioQuery.queryArtwork(songId, ArtworkType.AUDIO),
+    );
 
 Future<void> accessStorage() async {
   final status = await Permission.audio.status;
@@ -17,17 +22,6 @@ Future<void> accessStorage() async {
       await openAppSettings();
     }
   }
-}
-
-Future<Uri?> _getArtUri(SongModel song) async {
-  final artwork = await onAudioQuery.queryArtwork(song.id, ArtworkType.AUDIO);
-  if (artwork != null) {
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/${song.id}.jpg');
-    await file.writeAsBytes(artwork);
-    return Uri.file(file.path);
-  }
-  return null;
 }
 
 class FetchSongs {
@@ -43,8 +37,6 @@ class FetchSongs {
               final date = DateTime.fromMillisecondsSinceEpoch(
                 song.dateAdded! * 1000,
               );
-              await Playlists.atualizarNoMediaStore(song.data);
-
               String album = song.album ?? '';
 
               return MediaItem(
@@ -54,10 +46,11 @@ class FetchSongs {
                 album: (album.isEmpty) ? '' : song.album,
                 genre: song.genre,
                 duration: Duration(milliseconds: song.duration!),
-                artUri: await _getArtUri(song),
+                artUri: null,
                 extras: {
                   'lastModified': date.toIso8601String(),
                   'path': song.data,
+                  'songId': song.id,
                 },
               );
             }
