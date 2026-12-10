@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:musync_and/helpers/database_helper.dart';
+import 'package:musync_and/helpers/update_helper.dart';
 import 'package:musync_and/themes.dart';
 import 'package:musync_and/widgets/popup_add.dart';
 import 'package:musync_and/widgets/popup_info.dart';
@@ -19,6 +20,7 @@ class _SettingsPageState extends State<SettingsPage> {
   final TextEditingController _playlistDefault = TextEditingController();
   final TextEditingController _dirDownload = TextEditingController();
   ValueNotifier<List<bool>> modeBattery = ValueNotifier([false, false, true]);
+  bool _checkingUpdates = false;
 
   @override
   void initState() {
@@ -52,6 +54,16 @@ class _SettingsPageState extends State<SettingsPage> {
     prefs.setInt('modo_energia', modeBattery.value.indexWhere((v) => v));
   }
 
+  Future<void> _checkForUpdates() async {
+    if (_checkingUpdates) return;
+    setState(() => _checkingUpdates = true);
+    try {
+      await checkForUpdates(context);
+    } finally {
+      if (mounted) setState(() => _checkingUpdates = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -61,14 +73,47 @@ class _SettingsPageState extends State<SettingsPage> {
           style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
         ),
       ),
-      body: SizedBox.expand(
-        child: Stack(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: SingleChildScrollView(
-                child: Column(
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
+              child: Column(
                   children: [
+                    Text(
+                      'SISTEMA',
+                      style: TextStyle(
+                        color: Theme.of(context).appBarTheme.foregroundColor,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    Card(
+                      color: Theme.of(context).cardTheme.color,
+                      surfaceTintColor: Colors.transparent,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: ListTile(
+                        leading: Icon(
+                          Icons.system_update,
+                          color: Theme.of(context).appBarTheme.foregroundColor,
+                        ),
+                        title: Text(
+                          'Atualização do Musync',
+                          style: TextStyle(
+                            color: Theme.of(context).appBarTheme.foregroundColor,
+                          ),
+                        ),
+                        subtitle: Text(
+                          'Verificar novas versões no GitHub',
+                          style: Theme.of(context).inputDecorationTheme.hintStyle
+                        ),
+                        onTap: _checkingUpdates ? null : _checkForUpdates,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     Text(
                       'PREDEFINIÇÕES',
                       style: TextStyle(
@@ -330,13 +375,13 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ),
                   ],
-                ),
               ),
             ),
-            Positioned(
-              bottom: 8,
-              left: 0,
-              right: 0,
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
@@ -354,8 +399,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -13,6 +13,7 @@ import 'package:musync_and/themes.dart';
 import 'package:musync_and/widgets/list_content.dart';
 import 'package:musync_and/widgets/list_playlists.dart';
 import 'package:musync_and/helpers/menu_helper.dart';
+import 'package:musync_and/helpers/update_helper.dart';
 import 'package:musync_and/widgets/player.dart';
 import 'package:musync_and/widgets/popup_add.dart';
 import 'package:musync_and/widgets/vertical_popup.dart';
@@ -61,6 +62,12 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        checkForUpdates(context, showUpToDateMessage: false),
+      );
+    });
   }
 
   @override

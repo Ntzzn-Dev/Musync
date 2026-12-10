@@ -34,6 +34,9 @@ musync_dkt/.dart_tool/
 .pub/
 musync_and/build/
 musync_dkt/build/
+musync_and/android/key.properties
+musync_and/android/*.jks
+musync_and/android/*.keystore
 
 # Symbolication related
 app.*.symbols

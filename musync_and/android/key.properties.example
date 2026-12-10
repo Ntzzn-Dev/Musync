@@ -1,0 +1,7 @@
+# Valores de exemplo: substitua pelas credenciais da sua keystore.
+# Gere a keystore em musync_and/android antes de compilar uma release.
+# command: keytool -genkeypair -v -keystore musync-release-key.jks -keyalg RSA -keysize 2048 -validity 10000 -alias musync
+storeFile=musync-release-key.jks
+storePassword=CHANGE_ME
+keyAlias=musync
+keyPassword=CHANGE_ME

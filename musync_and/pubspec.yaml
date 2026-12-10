@@ -1,7 +1,7 @@
 name: musync_and
 description: "Um aplicativo mobile com capacidade de organizar musicas locais, reproduzi-las, baixar e transferir as musicas entre plataformas."
 publish_to: "none" 
-version: 5.16.0+1
+version: 6.6.0+2
 
 environment:
   sdk: ^3.7.2
@@ -12,6 +12,7 @@ dependencies:
   permission_handler: ^12.0.1
   just_audio: ^0.9.36
   http: ^1.4.0
+  path_provider: ^2.1.5
   shared_preferences: ^2.2.2
   cupertino_icons: ^1.0.8
   audio_service: ^0.18.18
