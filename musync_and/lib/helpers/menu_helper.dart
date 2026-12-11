@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:musync_and/helpers/enum_helpers.dart';
 import 'package:musync_and/pages/control_page.dart';
-import 'package:musync_and/pages/download_page.dart';
+// import 'package:musync_and/pages/download_page.dart';
+import 'package:musync_and/pages/maintenance_page.dart';
 import 'package:musync_and/pages/settings_page.dart';
 import 'package:musync_and/helpers/database_helper.dart';
 import 'package:musync_and/helpers/download_helper.dart';
@@ -514,8 +515,10 @@ List<Widget> routesMenu({
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => DownloadPage(),
-            settings: RouteSettings(name: 'donwload'),
+            // builder: (context) => DownloadPage(),
+            // settings: RouteSettings(name: 'download'),
+            builder: (context) => const MaintenancePage(info: 'Os downloads voltam em breve.'),
+            settings: const RouteSettings(name: 'download-maintenance'),
           ),
         ).then((_) => onSwitchMode(modeAtual));
       },

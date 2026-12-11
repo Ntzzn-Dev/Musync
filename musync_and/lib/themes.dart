@@ -54,14 +54,14 @@ ThemeData lighttheme() {
       backgroundColor: Color.fromARGB(255, 242, 242, 242),
     ),
     toggleButtonsTheme: ToggleButtonsThemeData(
-      borderColor: baseAppColor.withOpacity(0.5),
+      borderColor: baseAppColor.withValues(alpha:0.5),
       selectedBorderColor: baseAppColor,
       borderRadius: BorderRadius.circular(12),
       borderWidth: 2,
       color: Colors.grey.shade300,
       selectedColor: baseElementDark,
       fillColor: baseAppColor,
-      hoverColor: baseAppColor.withOpacity(0.2),
+      hoverColor: baseAppColor.withValues(alpha:0.2),
     ),
     textTheme: ThemeData.dark().textTheme.apply(
       bodyColor: Color.fromARGB(255, 0, 0, 0),
@@ -120,16 +120,17 @@ ThemeData lighttheme() {
       ),
       textStyle: TextStyle(color: Colors.black87, fontSize: 16),
       menuStyle: MenuStyle(
-        backgroundColor: MaterialStateProperty.all(
+        backgroundColor: WidgetStateProperty.all(
           Color.fromARGB(255, 237, 237, 237),
         ),
-        shape: MaterialStateProperty.all(
+        shape: WidgetStateProperty.all(
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
+        foregroundColor: baseAppColor,
         side: BorderSide(color: baseAppColor, width: 2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
@@ -209,14 +210,14 @@ ThemeData darktheme() {
       titleTextStyle: TextStyle(color: Colors.white),
     ),
     toggleButtonsTheme: ToggleButtonsThemeData(
-      borderColor: baseAppColor.withOpacity(0.5),
+      borderColor: baseAppColor.withValues(alpha: 0.5),
       selectedBorderColor: baseAppColor,
       borderRadius: BorderRadius.circular(12),
       borderWidth: 2,
       color: Colors.grey.shade300,
       selectedColor: baseElementDark,
       fillColor: baseAppColor,
-      hoverColor: baseAppColor.withOpacity(0.2),
+      hoverColor: baseAppColor.withValues(alpha:0.2),
     ),
     textTheme: TextTheme(
       titleMedium: TextStyle(color: Colors.white),
@@ -279,14 +280,15 @@ ThemeData darktheme() {
       ),
       textStyle: TextStyle(color: Colors.black87, fontSize: 16),
       menuStyle: MenuStyle(
-        backgroundColor: MaterialStateProperty.all(baseFundoDark),
-        shape: MaterialStateProperty.all(
+        backgroundColor: WidgetStateProperty.all(baseFundoDark),
+        shape: WidgetStateProperty.all(
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
+        foregroundColor: baseAppColor,
         side: BorderSide(color: baseAppColor, width: 2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),

@@ -430,6 +430,7 @@ class _ListContentState extends ListContentState {
       return;
     }
     final currentSong = mscAudPl.actlist.getMusicAtual(index);
+    if (currentSong == null) return;
     final visibleIndex = mutableSongs.indexWhere(
       (song) => song.id == currentSong.id,
     );
@@ -587,8 +588,7 @@ class _ListContentState extends ListContentState {
                   index < selecionada.length && selecionada[index];
 
               final bool isTocando =
-                  value != -1 &&
-                  value < mscAudPl.actlist.getLengthMusicListAtual() &&
+                  currentMusic != null &&
                   listaEmUso &&
                   mutableSongs[index].id == currentMusic.id;
 

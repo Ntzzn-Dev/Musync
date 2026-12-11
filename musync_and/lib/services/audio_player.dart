@@ -65,11 +65,12 @@ class MusyncAudioHandler extends BaseAudioHandler
 
     if (!actlist.queueIsEmpty()) {
       final song = actlist.getMusicAtual(currentIndex.value);
-
-      lastUped = await DatabaseHelper.instance.isLastUped(
-        idMsc: song.id,
-        idPlaylist: actlist.atualPlaylist.value.tag,
-      );
+      if (song != null) {
+        lastUped = await DatabaseHelper.instance.isLastUped(
+          idMsc: song.id,
+          idPlaylist: actlist.atualPlaylist.value.tag,
+        );
+      }
     }
 
     return MediaControl.custom(
@@ -284,7 +285,6 @@ class MusyncAudioHandler extends BaseAudioHandler
   bool _executando = false;
 
   Future<void> executeMusic(ProgressiveAudioSource src, MediaItem item) async {
-    log("Musica no index: ${actlist.getMusicAtual(currentIndex.value).title}");
     if (!_executando) {
       _executando = true;
       await audPl.pause();
@@ -292,8 +292,8 @@ class MusyncAudioHandler extends BaseAudioHandler
       mediaItem.add(item);
       _executando = false;
 
-      if (item.id != actlist.getMusicAtual(currentIndex.value).id) {
-        log("executando correção");
+      final currentItem = actlist.getMusicAtual(currentIndex.value);
+      if (currentItem != null && item.id != currentItem.id) {
         final item = actlist.queueList[currentIndex.value];
         item.execute();
         play();
@@ -303,11 +303,10 @@ class MusyncAudioHandler extends BaseAudioHandler
 
   Future<void> initSongs({required List<MediaItem> songs}) async {
     actlist.setSetList(SetListType.atual, actlist.mainPlaylist);
+    actlist.setMusicListAtual(songs);
     await searchPlaylists();
 
     audPl.playbackEventStream.listen(_broadcastState);
-
-    actlist.setMusicListAtual(songs);
 
     setCurrentTrack();
 
@@ -361,17 +360,25 @@ class MusyncAudioHandler extends BaseAudioHandler
   }
 
   void reorganizeQueue({required List<MediaItem> songs}) {
-    MediaItem songAtual = actlist.getMusicAtual(
+    MediaItem? songAtual = actlist.getMusicAtual(
       currentIndex.value == -1 ? 0 : currentIndex.value,
     );
 
     actlist.setMusicListAtual(songs);
 
-    currentIndex.value = songs.indexOf(songAtual);
+    if (songs.isEmpty) {
+      currentIndex.value = 0;
+    } else {
+      final newIndex =
+          songAtual == null
+              ? -1
+              : songs.indexWhere((song) => song.id == songAtual.id);
+      currentIndex.value = newIndex == -1 ? 0 : newIndex;
+    }
 
     queue.add(songs);
 
-    if (shuffleMode.value != ModeShuffleEnum.shuffleOff) {
+    if (songs.isNotEmpty && shuffleMode.value != ModeShuffleEnum.shuffleOff) {
       reshuffle();
     }
   }
@@ -492,6 +499,7 @@ class MusyncAudioHandler extends BaseAudioHandler
 
   void setMediaIndex(int index) {
     final item = actlist.getMusicAtual(index);
+    if (item == null) return;
 
     musyncMediaUpdateNotifier.notifyMediaChanged(item);
 

@@ -23,8 +23,9 @@ class ActionList {
     return queueList.length;
   }
 
-  MediaItem getMusicAtual(int index) {
-    final List<MusicItem> songs = queueList.whereType<MusicItem>().toList();
+  MediaItem? getMusicAtual(int index) {
+    final songs = queueList.whereType<MusicItem>().toList();
+    if (index < 0 || index >= songs.length) return null;
     return songs[index].mediaItem;
   }
 

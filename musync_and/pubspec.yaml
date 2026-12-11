@@ -1,7 +1,7 @@
 name: musync_and
 description: "Um aplicativo mobile com capacidade de organizar musicas locais, reproduzi-las, baixar e transferir as musicas entre plataformas."
 publish_to: "none" 
-version: 6.6.2+2
+version: 6.6.3+2
 
 environment:
   sdk: ^3.7.2
