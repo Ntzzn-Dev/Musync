@@ -40,6 +40,12 @@ android {
 
     buildTypes {
         release {
+            isMinifyEnabled = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+
             signingConfig = if (signingPropertiesFile.exists()) {
                 signingConfigs.create("release") {
                     storeFile = rootProject.file(signingProperties.getProperty("storeFile"))
