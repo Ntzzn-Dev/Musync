@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_random_off,@drawable/ic_random_on,@drawable/ic_random_opcional,@drawable/ic_up_default,@drawable/ic_up_pressed" />
