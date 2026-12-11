@@ -26,10 +26,10 @@ class ActionState {
   });
 }
 
-class OptionItem {
+class OptionItemRow {
   final List<OptionAction> actions;
 
-  const OptionItem({required this.actions});
+  const OptionItemRow({required this.actions});
 
   bool get isSingle => actions.length == 1;
   bool get isDouble => actions.length == 2;
@@ -39,7 +39,7 @@ class OptionItem {
 Future<void> showPopupOptions(
   BuildContext context,
   String label,
-  List<OptionItem> options, {
+  List<OptionItemRow> options, {
   ActionState? actionState,
 }) async {
   bool isActive(String label) {

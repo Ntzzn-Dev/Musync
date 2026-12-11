@@ -4,12 +4,12 @@ import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/widgets.dart';
 import 'package:musync_and/helpers/enum_helpers.dart';
+import 'package:musync_and/helpers/artwork_helper.dart';
 import 'package:musync_and/services/audio_player.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:musync_and/services/media_atual.dart';
 import 'package:musync_and/helpers/qrcode_helper.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
-import 'package:http/http.dart' as http;
 
 Ekosystem eko = Ekosystem.create();
 
@@ -226,7 +226,7 @@ class Ekosystem {
 
       await Future.delayed(const Duration(milliseconds: 5));
     }
-    final artBase64 = await getArtBase64(music.artUri?.toString());
+    final artBase64 = await ArtworkHelper.toBase64(music);
     sendMessage({
       "action": "audio_end",
       "audio_title": music.title,
@@ -235,29 +235,6 @@ class Ekosystem {
       "parte": part,
       "artUri": artBase64,
     });
-  }
-
-  Future<String?> getArtBase64(String? artUriStr) async {
-    if (artUriStr == null) return null;
-
-    try {
-      final uri = Uri.parse(artUriStr);
-
-      if (uri.scheme == 'file') {
-        final file = File(uri.toFilePath());
-        if (await file.exists()) {
-          final bytes = await file.readAsBytes();
-          return base64Encode(bytes);
-        }
-      } else if (uri.scheme == 'http' || uri.scheme == 'https') {
-        final response = await http.get(Uri.parse(artUriStr));
-        if (response.statusCode == 200) return base64Encode(response.bodyBytes);
-      }
-    } catch (e) {
-      print('Erro ao ler artUri: $e');
-    }
-
-    return null;
   }
 
   Future<void> sendAudios(

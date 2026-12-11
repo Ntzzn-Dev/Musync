@@ -1,14 +1,15 @@
 import 'dart:developer';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:musync_and/helpers/menu_helper.dart';
 import 'package:musync_and/helpers/database_helper.dart';
+import 'package:musync_and/helpers/preferences_helper.dart';
 import 'package:musync_and/pages/swipe_page.dart';
 import 'package:musync_and/services/playlists.dart';
+import 'package:musync_and/services/folder_visibility.dart';
 import 'package:musync_and/themes.dart';
 import 'package:musync_and/widgets/popup_option.dart';
 import 'package:musync_and/widgets/popup_add.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:musync_and/widgets/popup_info.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
 
 class ListPlaylist extends StatefulWidget {
@@ -27,14 +28,9 @@ class ListPlaylist extends StatefulWidget {
     this.searchController,
   });
 
-  static String getFolderName(String fullPath) {
-    final folderPath = File(fullPath).parent.path;
-    return '/${folderPath.split('/').last}';
-  }
-
   static Future<String> getMainPlaylist() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('playlist_main') ?? '/Todas';
+    final mainPlaylist = await PreferencesHelper.getMainPlaylist();
+    return mainPlaylist;
   }
 
   @override
@@ -114,7 +110,7 @@ class _ListPlaylistState extends State<ListPlaylist> {
 
       final rawPath = "${song.extras?['path'] ?? ""}";
 
-      final folderList = ListPlaylist.getFolderName(rawPath);
+      final folderList = FolderVisibility.getFolderName(rawPath);
       if (!folders.contains(folderList)) {
         folders.add(folderList);
       }
@@ -167,9 +163,9 @@ class _ListPlaylistState extends State<ListPlaylist> {
     });
   }
 
-  List<OptionItem> moreOptions(BuildContext context, Playlists item) {
+  List<OptionItemRow> playlistOptions(BuildContext context, Playlists item) {
     return [
-      OptionItem(
+      OptionItemRow(
         actions: [
           OptionAction(
             label: 'Tornar principal',
@@ -182,18 +178,18 @@ class _ListPlaylistState extends State<ListPlaylist> {
               );
 
               if (turnMain) {
-                final prefs = await SharedPreferences.getInstance();
-                setState(() {
-                  mainPlaylist = '${item.id}';
-                  prefs.setString('playlist_main', '${item.id}');
-                  widget.trocaDeMain?.call('${item.id}');
-                });
+                await PreferencesHelper.setMainPlaylist('${item.id}');
+
+                if (!mounted) return;
+                Navigator.of(context).pop();
+                setState(() => mainPlaylist = '${item.id}');
+                widget.trocaDeMain?.call('${item.id}');
               }
             },
           ),
         ],
       ),
-      OptionItem(
+      OptionItemRow(
         actions: [
           OptionAction(
             label: 'Editar Playlist',
@@ -227,7 +223,7 @@ class _ListPlaylistState extends State<ListPlaylist> {
           ),
         ],
       ),
-      OptionItem(
+      OptionItemRow(
         actions: [
           OptionAction(
             label: 'Escolher músicas',
@@ -266,7 +262,7 @@ class _ListPlaylistState extends State<ListPlaylist> {
         ],
       ),
 
-      OptionItem(
+      OptionItemRow(
         actions: [
           OptionAction(
             label: 'Apagar Playlist',
@@ -286,6 +282,143 @@ class _ListPlaylistState extends State<ListPlaylist> {
         ],
       ),
     ];
+  }
+
+  List<OptionItemRow> folderOptions(BuildContext context, String folder) {
+    return [
+      if (folder != '/Todas')
+        OptionItemRow(
+          actions: [
+            OptionAction(
+              label: 'Ocultar',
+              icon: Icons.visibility_off,
+              funct: () async {
+                final wasMain = mainPlaylist == folder;
+                Navigator.of(context).pop();
+                await FolderVisibility.hide(folder);
+                if (wasMain) {
+                  await PreferencesHelper.setMainPlaylist('/Todas');
+                }
+                if (!mounted) return;
+
+                setState(() {
+                  foldsBase.remove(folder);
+                  folds.remove(folder);
+                  if (wasMain) mainPlaylist = '/Todas';
+                });
+                if (wasMain) widget.trocaDeMain?.call('/Todas');
+
+                showPopupInfo(
+                  context,
+                  title: 'Pasta ocultada',
+                  message: 'As músicas dessa pasta não serão carregadas na '
+                      'próxima inicialização. Para desfazer essa ação, '
+                      'acesse as configurações.',
+                  icon: Icons.visibility_off,
+                );
+              },
+            ),
+          ],
+        ),
+      OptionItemRow(
+        actions: [
+          OptionAction(
+            label: 'Tornar principal',
+            icon: Icons.emoji_events,
+            funct: () async {
+              await PreferencesHelper.setMainPlaylist(folder);
+
+              if (!mounted) return;
+              Navigator.of(context).pop();
+              setState(() => mainPlaylist = folder);
+              widget.trocaDeMain?.call(folder);
+            },
+          ),
+        ],
+      ),
+    ];
+  }
+
+  List<OptionItemRow> artistOptions(BuildContext context, String artist) {
+    return [
+      OptionItemRow(
+        actions: [
+          OptionAction(
+            label: 'Tornar principal',
+            icon: Icons.emoji_events,
+            funct: () async {
+              await PreferencesHelper.setMainPlaylist(artist);
+
+              if (!mounted) return;
+              Navigator.of(context).pop();
+              setState(() => mainPlaylist = artist);
+              widget.trocaDeMain?.call(artist);
+            },
+          ),
+        ],
+      ),
+    ];
+  }
+
+  Widget instanceListItem({
+    required String title,
+    required bool isMain,
+    required List<OptionItemRow> Function(BuildContext context) options,
+    required VoidCallback onTap,
+    String? subtitle,
+  }) {
+    return ListTile(
+      contentPadding: const EdgeInsets.only(left: 16, right: 8),
+      tileColor: isMain ? baseAppColor : Colors.transparent,
+      title: Text(
+        title,
+        style: TextStyle(
+          color: Theme.of(context).extension<CustomColors>()!.textForce,
+        ),
+      ),
+      subtitle: subtitle != null
+        ? Text(
+            subtitle,
+            style: TextStyle(
+              color: Theme.of(context).extension<CustomColors>()!.subtextForce,
+            ),
+          )
+        : null,
+      trailing: SizedBox(
+        width: 52,
+        height: 52,
+        child: IconButton(
+          icon: Icon(
+            Icons.more_vert_rounded,
+            color: Theme.of(context).extension<CustomColors>()!.textForce,
+          ),
+          iconSize: 24,
+          padding: EdgeInsets.zero,
+          onPressed: () async {
+            await showPopupOptions(context, title, options(context));
+          },
+        ),
+      ),
+      onTap: onTap,
+    );
+  }
+
+  Widget sliceTab(String tabName){
+    return Container(
+      height: 30,
+      width: double.infinity,
+      color: baseFundoDark,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      alignment: Alignment.centerLeft,
+      child: Text(
+        tabName,
+        style: TextStyle(
+          color: baseAppColor,
+          fontSize: 13,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
   }
 
   @override
@@ -316,195 +449,34 @@ class _ListPlaylistState extends State<ListPlaylist> {
             padding: EdgeInsets.zero,
             children: [
               ...pls.map(
-                (item) => ListTile(
-                  contentPadding: EdgeInsets.only(left: 16, right: 8),
-                  tileColor:
-                      mainPlaylist == '${item.id}'
-                          ? baseAppColor
-                          : Color.fromARGB(0, 0, 0, 0),
-                  title: Text(
-                    item.title,
-                    style: TextStyle(
-                      color:
-                          Theme.of(
-                            context,
-                          ).extension<CustomColors>()!.textForce,
-                    ),
-                  ),
-                  subtitle: Text(
-                    item.subtitle,
-                    style: TextStyle(
-                      color:
-                          Theme.of(
-                            context,
-                          ).extension<CustomColors>()!.subtextForce,
-                    ),
-                  ),
-                  trailing: SizedBox(
-                    width: 52,
-                    height: 52,
-                    child: IconButton(
-                      icon: Icon(
-                        Icons.more_vert_rounded,
-                        color:
-                            Theme.of(
-                              context,
-                            ).extension<CustomColors>()!.textForce,
-                      ),
-                      iconSize: 24,
-                      padding: EdgeInsets.zero,
-                      onPressed: () async {
-                        await showPopupOptions(
-                          context,
-                          item.title,
-                          moreOptions(context, item),
-                        );
-                      },
-                    ),
-                  ),
-                  onTap: () async {
-                    widget.escolhaDePlaylist?.call(item);
-                  },
+                (item) => instanceListItem(
+                  title: item.title,
+                  isMain: item.id.toString() == mainPlaylist,
+                  subtitle: item.subtitle,
+                  options: (context) => playlistOptions(context, item),
+                  onTap: () => widget.escolhaDePlaylist?.call(item),
                 ),
               ),
 
-              Container(
-                height: 30,
-                width: double.infinity,
-                color: baseFundoDark,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Pastas',
-                  style: const TextStyle(
-                    color: Color.fromARGB(255, 243, 160, 34),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
+              sliceTab('Pastas'),
 
               ...folds.map(
-                (folder) => Container(
-                  color:
-                      mainPlaylist == folder
-                          ? baseAppColor
-                          : Color.fromARGB(0, 0, 0, 0),
-                  height: 78,
-                  child: InkWell(
-                    onTap: () => widget.escolhaDePasta?.call(folder),
-                    onLongPress: () async {
-                      final turnMain = await showPopupAdd(
-                        context,
-                        'Tornar $folder a playlist principal?',
-                        [],
-                      );
-
-                      if (turnMain) {
-                        final prefs = await SharedPreferences.getInstance();
-                        setState(() {
-                          mainPlaylist = folder;
-                          prefs.setString('playlist_main', folder);
-                          widget.trocaDeMain?.call(folder);
-                        });
-                      }
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              folder,
-                              style: TextStyle(
-                                color:
-                                    Theme.of(
-                                      context,
-                                    ).extension<CustomColors>()!.textForce,
-                              ),
-                              softWrap: true,
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 2,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                (folder) => instanceListItem(
+                  title: folder,
+                  isMain: mainPlaylist == folder,
+                  options: (context) => folderOptions(context, folder),
+                  onTap: () => widget.escolhaDePasta?.call(folder),
                 ),
               ),
 
-              Container(
-                height: 30,
-                width: double.infinity,
-                color: baseFundoDark,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Artistas',
-                  style: const TextStyle(
-                    color: Color.fromARGB(255, 243, 160, 34),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
+              sliceTab('Artistas'),
 
               ...arts.map(
-                (artist) => Container(
-                  color:
-                      mainPlaylist == artist
-                          ? baseAppColor
-                          : Color.fromARGB(0, 0, 0, 0),
-                  height: 78,
-                  child: InkWell(
-                    onTap: () => widget.escolhaDeArtista?.call(artist),
-                    onLongPress: () async {
-                      final turnMain = await showPopupAdd(
-                        context,
-                        'Tornar todas as musicas de $artist a playlist principal?',
-                        [],
-                      );
-
-                      if (turnMain) {
-                        final prefs = await SharedPreferences.getInstance();
-                        setState(() {
-                          mainPlaylist = artist;
-                          prefs.setString('playlist_main', artist);
-                          widget.trocaDeMain?.call(artist);
-                        });
-                      }
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              artist,
-                              style: TextStyle(
-                                color:
-                                    Theme.of(
-                                      context,
-                                    ).extension<CustomColors>()!.textForce,
-                              ),
-                              softWrap: true,
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 2,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                (artist) => instanceListItem(
+                  title: artist,
+                  isMain: mainPlaylist == artist,
+                  options: (context) => artistOptions(context, artist),
+                  onTap: () => widget.escolhaDeArtista?.call(artist),
                 ),
               ),
             ],

@@ -18,7 +18,7 @@ void main() {
       expect(actionList.getMusicAtual(1), isNull);
     });
 
-    test('retorna a música no índice válido', () {
+    test('Deve retornar a música no índice válido', () {
       final music = MediaItem(id: 'song-1', title: 'Música 1');
       final actionList = ActionList()..setMusicListAtual([music]);
 

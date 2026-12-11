@@ -13,17 +13,26 @@ class AppUpdater {
   static const _channel = MethodChannel('br.com.nathandv.musync_and/updater');
   static const _timeout = Duration(seconds: 30);
 
-  static Future<({String version, int buildNumber})>
+  static Future<({String version, int buildNumber, DateTime installedAt})>
   getInstalledVersion() async {
     final result = await _channel.invokeMapMethod<String, dynamic>(
       'getInstalledVersion',
     );
+
     if (result == null || result['version'] is! String) {
       throw StateError('Não foi possível identificar a versão instalada.');
     }
+    if (result['installedAt'] is! int) {
+      throw StateError('Não foi possível identificar a data de instalação.');
+    }
+
     return (
       version: result['version'] as String,
       buildNumber: result['buildNumber'] as int? ?? 0,
+      installedAt: DateTime.fromMillisecondsSinceEpoch(
+        result['installedAt'],
+        isUtc: true,
+      ).toLocal(),
     );
   }
 
@@ -36,12 +45,20 @@ class AppUpdater {
           ),
           headers: const {
             'Accept': 'application/vnd.github+json',
+            'User-Agent': 'Musync-Android',
             'X-GitHub-Api-Version': '2022-11-28',
           },
         )
         .timeout(_timeout);
 
     if (response.statusCode != 200) {
+      if (response.statusCode == 403 &&
+          response.headers['x-ratelimit-remaining'] == '0') {
+        throw const HttpException(
+          'Limite de consultas do GitHub atingido. Tente novamente mais tarde.',
+        );
+      }
+
       throw HttpException(
         'O GitHub respondeu com status ${response.statusCode}.',
       );

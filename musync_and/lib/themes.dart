@@ -31,6 +31,19 @@ ThemeData lighttheme() {
       color: Color.fromARGB(255, 255, 255, 255),
       surfaceTintColor: Colors.transparent,
     ),
+    listTileTheme: ListTileThemeData(textColor: Colors.black),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith<Color?>(
+        (states) =>
+            states.contains(WidgetState.selected) ? baseAppColor : null,
+      ),
+      trackColor: WidgetStateProperty.resolveWith<Color?>(
+        (states) => states.contains(WidgetState.selected)
+            ? baseAppColor.withValues(alpha: 0.4)
+            : null,
+      ),
+      trackOutlineColor: WidgetStateProperty.all(baseAppColor),
+    ),
     popupMenuTheme: PopupMenuThemeData(
       color: Color.fromARGB(255, 242, 242, 242),
       textStyle: TextStyle(color: baseAppColor, fontWeight: FontWeight.w600),
@@ -185,6 +198,21 @@ ThemeData darktheme() {
     cardTheme: CardThemeData(
       color: Color.fromARGB(255, 36, 36, 36),
       surfaceTintColor: Colors.transparent,
+    ),
+    listTileTheme: ListTileThemeData(
+      textColor: Color.fromARGB(255, 214, 214, 214),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith<Color?>(
+        (states) =>
+            states.contains(WidgetState.selected) ? baseAppColor : null,
+      ),
+      trackColor: WidgetStateProperty.resolveWith<Color?>(
+        (states) => states.contains(WidgetState.selected)
+            ? baseAppColor.withValues(alpha: 0.4)
+            : baseElementDark,
+      ),
+      trackOutlineColor: WidgetStateProperty.all(baseAppColor),
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: baseFundoDark,

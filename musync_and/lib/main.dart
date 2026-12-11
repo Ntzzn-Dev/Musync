@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:audio_service/audio_service.dart';
+import 'package:musync_and/helpers/preferences_helper.dart';
 import 'package:musync_and/pages/main_page.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'themes.dart';
 import 'services/audio_player.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -11,8 +11,7 @@ import 'package:intl/date_symbol_data_local.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final prefs = await SharedPreferences.getInstance();
-  modoDeEnergia = prefs.getInt('modo_energia') ?? 0;
+  modoDeEnergia = await PreferencesHelper.getEnergyMode();
 
   final conf =
       modoDeEnergia != 0

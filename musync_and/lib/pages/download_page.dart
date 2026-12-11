@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:musync_and/helpers/download_helper.dart';
+import 'package:musync_and/helpers/preferences_helper.dart';
 import 'package:musync_and/themes.dart';
 import 'package:musync_and/widgets/popup_add.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
@@ -47,9 +47,8 @@ class _DownloadPageState extends State<DownloadPage> {
     WidgetsFlutterBinding.ensureInitialized();
     yt = YoutubeExplode();
 
-    final prefs = await SharedPreferences.getInstance();
-    url = prefs.getString('playlist_principal') ?? '';
-    String directory = prefs.getString('dir_download') ?? '';
+    url = await PreferencesHelper.getDefaultYtbPlaylist();
+    String directory = await PreferencesHelper.getDownloadDirectory();
     DownloadSpecs.instance.setDirectory(directory);
 
     if (directory == '') {
@@ -57,8 +56,8 @@ class _DownloadPageState extends State<DownloadPage> {
         context,
         'Adicione um diretório padrão para musicas baixadas',
         [ContentItem(value: 'Caminho', type: ContentTypeEnum.necessary)],
-        onConfirm: (values) {
-          prefs.setString('dir_download', values[0]);
+        onConfirm: (values) async {
+          await PreferencesHelper.setDownloadDirectory(values[0]);
         },
       );
     }

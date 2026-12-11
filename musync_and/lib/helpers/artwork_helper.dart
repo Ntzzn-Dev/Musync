@@ -1,0 +1,64 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:audio_service/audio_service.dart';
+import 'package:http/http.dart' as http;
+import 'package:on_audio_query/on_audio_query.dart';
+import 'package:path_provider/path_provider.dart';
+
+class ArtworkHelper {
+  static final OnAudioQuery _onAudioQuery = OnAudioQuery();
+  static final Map<int, Future<Uint8List?>> _artworkCache = {};
+  static final Map<int, Future<Uri?>> _artUriCache = {};
+
+  static Future<Uint8List?> loadArtwork(int songId) =>
+      _artworkCache.putIfAbsent(
+        songId,
+        () => _onAudioQuery.queryArtwork(songId, ArtworkType.AUDIO),
+      );
+
+  static Future<Uri?> resolveArtUri(int songId) =>
+      _artUriCache.putIfAbsent(songId, () async {
+        final bytes = await loadArtwork(songId);
+        if (bytes == null || bytes.isEmpty) return null;
+
+        final path = '${(await getTemporaryDirectory()).path}/$songId.jpg';
+        final file = File(path);
+        if (!await file.exists()) await file.writeAsBytes(bytes);
+        return Uri.file(path);
+      });
+
+  static Future<MediaItem> withArtUri(MediaItem item) async {
+    final songId = item.extras?['songId'];
+    if (item.artUri == null && songId is int) {
+      return item.copyWith(artUri: await resolveArtUri(songId));
+    }
+    return item;
+  }
+
+  static Future<String?> toBase64(MediaItem item) async {
+    final artUri = item.artUri;
+    if (artUri != null) {
+      try {
+        if (artUri.scheme == 'file') {
+          final file = File(artUri.toFilePath());
+          if (await file.exists()) return base64Encode(await file.readAsBytes());
+        } else if (artUri.scheme == 'http' || artUri.scheme == 'https') {
+          final response = await http.get(artUri);
+          if (response.statusCode == 200) {
+            return base64Encode(response.bodyBytes);
+          }
+        }
+      } catch (error) {
+        print('Erro ao ler artUri: $error');
+      }
+      return null;
+    }
+
+    final songId = item.extras?['songId'];
+    if (songId is! int) return null;
+    final artwork = await loadArtwork(songId);
+    return artwork == null ? null : base64Encode(artwork);
+  }
+}

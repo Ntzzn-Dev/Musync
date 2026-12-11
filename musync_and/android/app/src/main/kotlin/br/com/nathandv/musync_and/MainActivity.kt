@@ -88,7 +88,8 @@ class MainActivity : AudioServiceActivity() {
                     }
                     result.success(mapOf(
                         "version" to packageInfo.versionName.orEmpty(),
-                        "buildNumber" to buildNumber
+                        "buildNumber" to buildNumber,
+                        "installedAt" to packageInfo.lastUpdateTime
                     ))
                 }
                 "installApk" -> {

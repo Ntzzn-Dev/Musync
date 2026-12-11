@@ -525,25 +525,6 @@ List<Widget> routesMenu({
     ),
     MenuItemButton(
       child: Text(
-        'Configurações',
-        style: TextStyle(
-          color: Theme.of(context).extension<CustomColors>()!.textForce,
-        ),
-      ),
-      onPressed: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => SettingsPage(),
-            settings: RouteSettings(name: 'settings'),
-          ),
-        ).then((_) {
-          onSwitchMode(modeAtual);
-        });
-      },
-    ),
-    MenuItemButton(
-      child: Text(
         'SuperControl',
         style: TextStyle(
           color: Theme.of(context).extension<CustomColors>()!.textForce,
@@ -572,6 +553,25 @@ List<Widget> routesMenu({
           color: Theme.of(context).extension<CustomColors>()!.textForce,
         ),
       ),
+    ),
+    MenuItemButton(
+      child: Text(
+        'Configurações',
+        style: TextStyle(
+          color: Theme.of(context).extension<CustomColors>()!.textForce,
+        ),
+      ),
+      onPressed: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => SettingsPage(),
+            settings: RouteSettings(name: 'settings'),
+          ),
+        ).then((_) {
+          onSwitchMode(modeAtual);
+        });
+      },
     ),
   ];
 }

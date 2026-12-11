@@ -8,7 +8,7 @@ import 'package:musync_and/helpers/enum_helpers.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:musync_and/helpers/database_helper.dart';
 import 'package:musync_and/services/playlists.dart';
-import 'package:musync_and/services/fetch_songs.dart';
+import 'package:musync_and/helpers/artwork_helper.dart';
 import 'package:musync_and/themes.dart';
 import 'package:musync_and/helpers/menu_helper.dart';
 import 'package:musync_and/widgets/popup_option.dart';
@@ -129,9 +129,9 @@ class _ListContentState extends ListContentState {
     super.dispose();
   }
 
-  List<OptionItem> moreOptions(BuildContext context, MediaItem item) {
+  List<OptionItemRow> moreOptions(BuildContext context, MediaItem item) {
     return [
-      OptionItem(
+      OptionItemRow(
         actions: [
           OptionAction(
             label: 'Up',
@@ -152,7 +152,7 @@ class _ListContentState extends ListContentState {
           ),
         ],
       ),
-      OptionItem(
+      OptionItemRow(
         actions: [
           OptionAction(
             label: 'Informações',
@@ -161,7 +161,7 @@ class _ListContentState extends ListContentState {
           ),
         ],
       ),
-      OptionItem(
+      OptionItemRow(
         actions: [
           OptionAction(
             label: 'Adicionar a Playlist',
@@ -170,7 +170,7 @@ class _ListContentState extends ListContentState {
           ),
         ],
       ),
-      OptionItem(
+      OptionItemRow(
         actions: [
           OptionAction(
             label: 'Compartilhar',
@@ -193,7 +193,7 @@ class _ListContentState extends ListContentState {
           ),
         ],
       ),
-      OptionItem(
+      OptionItemRow(
         actions: [
           OptionAction(
             label: 'Editar Música',
@@ -260,7 +260,7 @@ class _ListContentState extends ListContentState {
           ),
         ],
       ),
-      OptionItem(
+      OptionItemRow(
         actions: [
           OptionAction(
             label: 'Apagar Audio',
@@ -495,7 +495,7 @@ class _ListContentState extends ListContentState {
     final songId = item.extras?['songId'];
     if (songId is int) {
       return FutureBuilder(
-        future: loadArtwork(songId),
+        future: ArtworkHelper.loadArtwork(songId),
         builder: (context, snapshot) {
           final bytes = snapshot.data;
           if (bytes != null) {

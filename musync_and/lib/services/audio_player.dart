@@ -6,13 +6,14 @@ import 'package:musync_and/helpers/enum_helpers.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:musync_and/helpers/preferences_helper.dart';
+import 'package:musync_and/helpers/artwork_helper.dart';
 import 'package:musync_and/services/actionlist.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:musync_and/helpers/database_helper.dart';
 import 'package:musync_and/services/ekosystem.dart';
 import 'package:musync_and/services/media_atual.dart';
 import 'package:musync_and/services/playlists.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:musync_and/utils/lastlist.dart';
 
 class MusyncAudioHandler extends BaseAudioHandler
@@ -226,13 +227,6 @@ class MusyncAudioHandler extends BaseAudioHandler
     }
   }
 
-  void savePl(SetList setList) async {
-    final prefs = await SharedPreferences.getInstance();
-    prefs.setString('pl_last', setList.tag);
-
-    actlist.setSetList(SetListType.atual, setList);
-  }
-
   Future<void> skipPlaylist(bool next) async {
     await searchPlaylists();
     List<int> idsPls = playlists.map((pl) => pl.id).toList();
@@ -265,9 +259,14 @@ class MusyncAudioHandler extends BaseAudioHandler
     await recreateQueue(songs: newsongs);
   }
 
+  void savePl(SetList setList) async {
+    await PreferencesHelper.setLastPlaylist(setList.tag);
+
+    actlist.setSetList(SetListType.atual, setList);
+  }
+
   void saveInd(int mscInd) async {
-    final prefs = await SharedPreferences.getInstance();
-    prefs.setInt('msc_last', mscInd);
+    await PreferencesHelper.setLastMusic(mscInd);
   }
 
   Future<void> setCurrentTrack({int? index}) async {
@@ -290,6 +289,7 @@ class MusyncAudioHandler extends BaseAudioHandler
       await audPl.pause();
       await audPl.setAudioSource(src);
       mediaItem.add(item);
+      _resolveAndPublishArt(item);
       _executando = false;
 
       final currentItem = actlist.getMusicAtual(currentIndex.value);
@@ -301,9 +301,28 @@ class MusyncAudioHandler extends BaseAudioHandler
     }
   }
 
+  Future<void> _resolveAndPublishArt(MediaItem item) async {
+    if (item.artUri != null || item.extras?['songId'] is! int) return;
+    try {
+      final resolved = await ArtworkHelper.withArtUri(item);
+      if (mediaItem.value?.id == item.id && resolved.artUri != null) {
+        mediaItem.add(resolved);
+        musyncMediaUpdateNotifier.notifyMediaChanged(resolved);
+      }
+    } catch (error, stackTrace) {
+      log('Erro ao resolver capa da música: $error', stackTrace: stackTrace);
+    }
+  }
+
   Future<void> initSongs({required List<MediaItem> songs}) async {
     actlist.setSetList(SetListType.atual, actlist.mainPlaylist);
     actlist.setMusicListAtual(songs);
+    final initialItem = actlist.getMusicAtual(0);
+
+    if (initialItem != null) {
+      mediaAtual = ValueNotifier(MediaAtual.fromMediaItem(initialItem));
+    }
+
     await searchPlaylists();
 
     audPl.playbackEventStream.listen(_broadcastState);
@@ -505,6 +524,7 @@ class MusyncAudioHandler extends BaseAudioHandler
 
     currentIndex.value = index;
     mediaItem.add(item);
+    _resolveAndPublishArt(item);
   }
 
   @override

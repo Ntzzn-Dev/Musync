@@ -1,23 +1,25 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:musync_and/helpers/preferences_helper.dart';
+import 'package:musync_and/helpers/update_helper.dart';
 import 'package:musync_and/pages/playlist_page.dart';
 import 'package:musync_and/services/actionlist.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:musync_and/helpers/database_helper.dart';
 import 'package:musync_and/services/ekosystem.dart';
 import 'package:musync_and/services/fetch_songs.dart';
+import 'package:musync_and/services/folder_visibility.dart';
 import 'package:musync_and/services/playlists.dart';
 import 'package:musync_and/helpers/qrcode_helper.dart';
 import 'package:musync_and/themes.dart';
 import 'package:musync_and/widgets/list_content.dart';
 import 'package:musync_and/widgets/list_playlists.dart';
 import 'package:musync_and/helpers/menu_helper.dart';
-import 'package:musync_and/helpers/update_helper.dart';
 import 'package:musync_and/widgets/player.dart';
 import 'package:musync_and/widgets/popup_add.dart';
 import 'package:musync_and/widgets/vertical_popup.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:diacritic/diacritic.dart';
 import 'package:musync_and/helpers/enum_helpers.dart';
@@ -63,11 +65,13 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
 
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      unawaited(
-        checkForUpdates(context, showUpToDateMessage: false),
-      );
+      unawaited(_checkUpdatesOnLaunch());
     });
+  }
+
+  Future<void> _checkUpdatesOnLaunch() async {
+    if (!await PreferencesHelper.getCheckUpdatesOnLaunch() || !mounted) return;
+    await checkForUpdates(context, showUpToDateMessage: false);
   }
 
   @override
@@ -161,7 +165,7 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
       } else {
         final newsongs =
             mscAudPl.actlist.songsAll.where((item) {
-              final songFolders = ListPlaylist.getFolderName(
+              final songFolders = FolderVisibility.getFolderName(
                 item.extras?['path'],
               );
 
@@ -227,9 +231,8 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
   }
 
   Future<void> _loadLastPlaylist() async {
-    final prefs = await SharedPreferences.getInstance();
-    final ultimaPlaylist = prefs.getString('pl_last');
-    final ultimaMusica = prefs.getInt('msc_last') ?? 0;
+    final ultimaPlaylist = await PreferencesHelper.getLastPlaylist();
+    final ultimaMusica = await PreferencesHelper.getLastMusic();
 
     if (ultimaPlaylist == null) return;
 
@@ -347,7 +350,7 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
             }
             final newsongs =
                 mscAudPl.actlist.songsAll.where((item) {
-                  final songFolders = ListPlaylist.getFolderName(
+                  final songFolders = FolderVisibility.getFolderName(
                     item.extras?['path'],
                   );
 

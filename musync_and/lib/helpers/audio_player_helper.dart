@@ -6,8 +6,8 @@ import 'package:musync_and/services/actionlist.dart';
 import 'package:musync_and/services/audio_player.dart';
 import 'package:musync_and/helpers/database_helper.dart';
 import 'package:musync_and/services/ekosystem.dart';
+import 'package:musync_and/services/folder_visibility.dart';
 import 'package:musync_and/widgets/letreiro.dart';
-import 'package:musync_and/widgets/list_playlists.dart';
 import 'package:musync_and/helpers/enum_helpers.dart';
 
 late final MusyncAudioHandler mscAudPl;
@@ -227,7 +227,7 @@ void loadAnyPlaylist({
     } else {
       newsongs =
           mscAudPl.actlist.songsAll.where((item) {
-            final songFolders = ListPlaylist.getFolderName(
+            final songFolders = FolderVisibility.getFolderName(
               item.extras?['path'],
             );
 

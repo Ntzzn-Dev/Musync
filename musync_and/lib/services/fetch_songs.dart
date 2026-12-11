@@ -1,16 +1,10 @@
 import 'package:audio_service/audio_service.dart';
+import 'package:musync_and/helpers/preferences_helper.dart';
+import 'package:musync_and/services/folder_visibility.dart';
 import 'package:on_audio_query/on_audio_query.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'dart:typed_data';
 
 OnAudioQuery onAudioQuery = OnAudioQuery();
-final Map<int, Future<Uint8List?>> _artworkCache = {};
-
-Future<Uint8List?> loadArtwork(int songId) =>
-    _artworkCache.putIfAbsent(
-      songId,
-      () => onAudioQuery.queryArtwork(songId, ArtworkType.AUDIO),
-    );
 
 Future<void> accessStorage() async {
   final status = await Permission.audio.status;
@@ -29,7 +23,16 @@ class FetchSongs {
     List<MediaItem> items = [];
 
     await accessStorage().then((_) async {
-      List<SongModel> songs = await onAudioQuery.querySongs();
+      final hiddenFolders = await PreferencesHelper.getHiddenFolders();
+      final songs =
+          (await onAudioQuery.querySongs())
+              .where(
+                (song) =>
+                    !hiddenFolders.contains(
+                      FolderVisibility.getFolderName(song.data),
+                    ),
+              )
+              .toList();
 
       final futures =
           songs.map((song) async {
