@@ -2,6 +2,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
+import 'package:musync_and/services/folder_visibility.dart';
 
 enum SetListType { main, view, atual }
 
@@ -59,6 +60,18 @@ class ActionList {
           tag: list.tag,
         );
         break;
+    }
+  }
+
+  void addDownloadedSong(MediaItem song, String filePath) {
+    if (!songsAll.any((item) => item.id == song.id)) {
+      songsAll.add(song);
+    }
+
+    final downloadedFolder = FolderVisibility.getFolderName(filePath);
+    if (mainPlaylist.tag == downloadedFolder &&
+        !songsAllPlaylist.any((item) => item.id == song.id)) {
+      songsAllPlaylist.add(song);
     }
   }
 }

@@ -1,6 +1,5 @@
-import 'dart:io';
-
 import 'package:musync_and/helpers/preferences_helper.dart';
+import 'package:path/path.dart' as p;
 
 class FolderVisibility {
   static Future<void> hide(String folder) async {
@@ -18,8 +17,8 @@ class FolderVisibility {
   }
 
   static String getFolderName(String fullPath) {
-    final parentPath = File(fullPath).parent.path;
-    final folderName = parentPath.split(Platform.pathSeparator).last;
+    final normalizedPath = fullPath.replaceAll('\\', '/');
+    final folderName = p.posix.basename(p.posix.dirname(normalizedPath));
     return '/$folderName';
   }
 }

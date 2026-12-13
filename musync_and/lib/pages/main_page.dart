@@ -57,7 +57,7 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
         );
       });
     });
-    _initFetchSongs();
+    _initializeSongLibrary();
     funcSuperiores.value = [lastOrCheck()];
     mscAudPl.queueOrderVersion.addListener(_onQueueOrderChanged);
 
@@ -128,19 +128,23 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
     });
   }
 
-  Future<void> _initFetchSongs() async {
+  Future<void> _initializeSongLibrary() async {
+    await _refreshSongLibrary();
+
+    mscAudPl.initSongs(songs: songsNow);
+  }
+
+  Future<void> _refreshSongLibrary() async {
     final fetchedSongs = await FetchSongs.execute();
 
     final reordered = await reorderMusics(modeAtual, fetchedSongs);
 
     mscAudPl.actlist.songsAll = reordered;
 
-    await loadSongsNow();
-
-    mscAudPl.initSongs(songs: songsNow);
+    await _loadVisibleSongs();
   }
 
-  Future<void> loadSongsNow() async {
+  Future<void> _loadVisibleSongs() async {
     await mscAudPl.searchPlaylists();
     int idpl = int.tryParse(mscAudPl.actlist.mainPlaylist.tag) ?? -1;
     if (idpl != -1) {
@@ -367,7 +371,7 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
                 SetListType.view,
                 mscAudPl.actlist.mainPlaylist,
               );
-              loadSongsNow();
+              _loadVisibleSongs();
               modeAtual = ModeOrderEnum.dataZA;
             });
           },
@@ -454,7 +458,7 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
                         songs: songsNow,
                       ); // tentar com o reorganize
                     },
-                    aoFinal: () async => await loadSongsNow(),
+                    aoFinal: _loadVisibleSongs,
                   );
                   completer.complete(true);
                 }
@@ -631,6 +635,7 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
               context: context,
               modeAtual: modeAtual,
               onSwitchMode: switchOrder,
+              onDownloadComplete: _refreshSongLibrary,
               onConnect: (context) => scanToConnect(context),
             ),
             child: Icon(Icons.more_horiz),

@@ -25,4 +25,47 @@ void main() {
       expect(actionList.getMusicAtual(0)?.id, music.id);
     });
   });
+
+  group('ActionList.addDownloadedSong', () {
+    const filePath = '/storage/emulated/0/Music/song.mp3';
+    final song = MediaItem(
+      id: 'content://media/song-1',
+      title: 'Song',
+      extras: {'path': filePath},
+    );
+
+    test('Deve adicionar à lista total e à principal quando a pasta corresponde', () {
+      final actionList = ActionList()
+        ..mainPlaylist = SetList(tag: '/Music')
+        ..viewingPlaylist = SetList(tag: 'artist:Prince Royce');
+
+      actionList.addDownloadedSong(song, filePath);
+
+      expect(actionList.songsAll, [song]);
+      expect(actionList.songsAllPlaylist, [song]);
+    });
+
+    test('Não deve adicionar à principal quando ela aponta para outra pasta', () {
+      final actionList = ActionList()
+        ..mainPlaylist = SetList(tag: '/RingTones')
+        ..viewingPlaylist = SetList(tag: 'artist:Prince Royce');
+
+      actionList.addDownloadedSong(song, filePath);
+
+      expect(actionList.songsAll, [song]);
+      expect(actionList.songsAllPlaylist, isEmpty);
+    });
+
+    test('Não deve duplicar a música nas listas', () {
+      final actionList = ActionList()
+        ..mainPlaylist = SetList(tag: '/Music')
+        ..songsAll = [song]
+        ..songsAllPlaylist = [song];
+
+      actionList.addDownloadedSong(song, filePath);
+
+      expect(actionList.songsAll, hasLength(1));
+      expect(actionList.songsAllPlaylist, hasLength(1));
+    });
+  });
 }

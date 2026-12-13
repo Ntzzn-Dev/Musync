@@ -160,7 +160,6 @@ class DownloadSpecs {
       });
       atualizarProgresso(progressAtual);
 
-      await onAudioQuery.scanMedia(mp3path);
       final song = await waitForMediaStore(mp3path);
 
       if (song != null) {
@@ -179,9 +178,7 @@ class DownloadSpecs {
           extras: {'lastModified': lastModified, 'path': song.data},
         );
 
-        mscAudPl.actlist.songsAll.add(musicBaixada);
-        mscAudPl.actlist.songsAllPlaylist.add(musicBaixada);
-
+        mscAudPl.actlist.addDownloadedSong(musicBaixada, song.data);
       }
 
       await Playlists.atualizarNoMediaStore(mp3path);
@@ -285,7 +282,7 @@ class DownloadSpecs {
     for (int i = 0; i < attempts; i++) {
       final songs = await onAudioQuery.querySongs();
       final song = songs.firstWhere(
-        (s) => s.data == path,
+        (s) => File(s.data).absolute.path == File(path).absolute.path,
         orElse: () => nullSong,
       );
 

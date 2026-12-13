@@ -249,6 +249,7 @@ ThemeData darktheme() {
     ),
     textTheme: TextTheme(
       titleMedium: TextStyle(color: Colors.white),
+      bodyLarge: TextStyle(color: Colors.grey.shade200),
       bodyMedium: TextStyle(color: Colors.grey.shade300),
     ),
     inputDecorationTheme: InputDecorationTheme(

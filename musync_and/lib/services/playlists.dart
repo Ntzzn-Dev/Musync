@@ -99,7 +99,7 @@ class Playlists {
         pictures: (newData['pictures'] ?? oldTag?.pictures) ?? [],
       );
 
-      AudioTags.write(filePath, tag);
+      await AudioTags.write(filePath, tag);
 
       await atualizarNoMediaStore(filePath);
     } catch (e) {

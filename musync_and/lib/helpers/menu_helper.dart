@@ -488,6 +488,7 @@ List<Widget> routesMenu({
   required ModeOrderEnum modeAtual,
   required void Function(BuildContext) onConnect,
   required void Function(ModeOrderEnum) onSwitchMode,
+  required void Function() onDownloadComplete,
 }) {
   return [
     SubmenuButton(
@@ -517,7 +518,7 @@ List<Widget> routesMenu({
             builder: (context) => const DownloadPage(),
             settings: const RouteSettings(name: 'download'),
           ),
-        ).then((_) => onSwitchMode(modeAtual));
+        ).then((_) => onDownloadComplete());
       },
     ),
     MenuItemButton(

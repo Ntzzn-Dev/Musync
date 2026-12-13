@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('FolderVisibility', () {
+  group('FolderVisibility.show', () {
     test('Deve reexibir só a pasta selecionada', () async {
       SharedPreferences.setMockInitialValues({
         'folders_hidden': ['/Musicas', '/Downloads'],
@@ -27,7 +27,9 @@ void main() {
         [],
       );
     });
+  });
 
+  group('FolderVisibility.hide', () {
     test('Deve ocultar a pasta selecionada', () async {
       SharedPreferences.setMockInitialValues({
         'folders_hidden': [],
@@ -47,7 +49,9 @@ void main() {
         ['/Musicas', '/Downloads'],
       );
     });
+  });
 
+  group('FolderVisibility.getFolderName', () {
     test('Deve retornar o nome da pasta que contém o arquivo', () {
       final filePath = p.join('storage', 'Music', 'Album', 'song.mp3');
 
