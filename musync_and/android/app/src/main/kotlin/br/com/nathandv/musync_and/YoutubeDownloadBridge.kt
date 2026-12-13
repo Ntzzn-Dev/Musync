@@ -47,8 +47,58 @@ class YoutubeDownloadBridge(
                     call.argument("processId"),
                     result,
                 )
+                "fetchVideos" -> fetchVideos(
+                    call.argument("url"),
+                    call.argument("processId"),
+                    result,
+                )
                 "cancelDownload" -> cancelDownload(call.argument("processId"), result)
                 else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun fetchVideos(
+        url: String?,
+        processId: String?,
+        result: MethodChannel.Result,
+    ) {
+        if (url.isNullOrBlank() || processId.isNullOrBlank()) {
+            result.error("INVALID_ARGUMENT", "URL ou identificador inválido.", null)
+            return
+        }
+
+        downloadExecutor.execute {
+            try {
+                check(!cancelledDownloads.contains(processId)) { "Busca cancelada." }
+                YoutubeDL.getInstance().init(appContext)
+                updateExtractorIfDue()
+
+                val request = YoutubeDLRequest(url).apply {
+                    addOption("--dump-single-json")
+                    addOption("--flat-playlist")
+                    addOption("--skip-download")
+                    addOption("--playlist-end", "200")
+                    addOption("--ignore-errors")
+                    addOption("--no-warnings")
+                }
+                val response = YoutubeDL.getInstance().execute(
+                    request,
+                    processId,
+                    false,
+                    null,
+                )
+                mainHandler.post { result.success(response.out) }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    result.error(
+                        "YTDLP_METADATA_FAILED",
+                        error.message ?: error.javaClass.simpleName,
+                        null,
+                    )
+                }
+            } finally {
+                cancelledDownloads.remove(processId)
             }
         }
     }
@@ -71,9 +121,15 @@ class YoutubeDownloadBridge(
                 updateExtractorIfDue()
                 check(!cancelledDownloads.contains(processId)) { "Download cancelado." }
 
-                val outputDir = File(directory)
+                val outputDir = File(directory).absoluteFile
+                check(outputDir.canonicalFile != File(File.separator).canonicalFile) {
+                    "A raiz do dispositivo não pode ser usada para downloads."
+                }
                 if (!outputDir.exists() && !outputDir.mkdirs()) {
                     error("Não foi possível criar a pasta de download.")
+                }
+                check(outputDir.isDirectory && outputDir.canWrite()) {
+                    "A pasta de download não permite gravação."
                 }
 
                 val prefix = ".musync_$processId"

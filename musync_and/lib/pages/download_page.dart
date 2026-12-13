@@ -7,7 +7,6 @@ import 'package:musync_and/helpers/download_helper.dart';
 import 'package:musync_and/helpers/preferences_helper.dart';
 import 'package:musync_and/themes.dart';
 import 'package:musync_and/widgets/popup_add.dart';
-import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:http/http.dart' as http;
@@ -21,7 +20,6 @@ class DownloadPage extends StatefulWidget {
 
 class _DownloadPageState extends State<DownloadPage> {
   String url = '';
-  late YoutubeExplode yt;
 
   bool _btnDownloadActv = true;
 
@@ -41,15 +39,8 @@ class _DownloadPageState extends State<DownloadPage> {
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
 
-  @override
-  void dispose() {
-    yt.close();
-    super.dispose();
-  }
-
   void initAsync() async {
     WidgetsFlutterBinding.ensureInitialized();
-    yt = YoutubeExplode();
 
     url = await PreferencesHelper.getDefaultYtbPlaylist();
     String directory = await PreferencesHelper.getDownloadDirectory();
@@ -61,7 +52,9 @@ class _DownloadPageState extends State<DownloadPage> {
         'Adicione um diretório padrão para musicas baixadas',
         [ContentItem(value: 'Caminho', type: ContentTypeEnum.necessary)],
         onConfirm: (values) async {
-          await PreferencesHelper.setDownloadDirectory(values[0]);
+          final selectedDirectory = values[0].trim();
+          DownloadSpecs.instance.setDirectory(selectedDirectory);
+          await PreferencesHelper.setDownloadDirectory(selectedDirectory);
         },
       );
     }
@@ -73,17 +66,37 @@ class _DownloadPageState extends State<DownloadPage> {
     procurarPlaylist(url);
   }
 
-  void procurarPlaylist(String url) async {
+  Future<void> procurarPlaylist(
+    String url, {
+    bool selecionarVideoUnico = false,
+  }) async {
+    DownloadSpecs.instance.searchedVideo = null;
+    videos = [];
+    if (mounted) setState(() {});
+
     try {
-      List<Video> resultado = await buscarVideos(url);
+      final resultado = await DownloadSpecs.instance.fetchVideos(url);
+
+      if (selecionarVideoUnico && resultado.length == 1) {
+        final video = resultado.single;
+        DownloadSpecs.instance.titleAtual.value = video.title;
+        DownloadSpecs.instance.authorAtual.value = video.author;
+        DownloadSpecs.instance.searchedVideo = video;
+        DownloadSpecs.instance.situacao.value =
+            'Situação: Música pronta para baixar.';
+        if (mounted) setState(() {});
+        return;
+      }
 
       videos =
-          resultado.map((video) => {'video': video, 'selected': false}).toList();
+          resultado
+              .map((video) => {'video': video, 'selected': false})
+              .toList();
       if (mounted) setState(() {});
     } catch (_) {
       DownloadSpecs.instance.situacao.value =
-        'Não foi possível carregar o vídeo ou playlist. '
-        'Confira o link e tente novamente.';
+          'Não foi possível carregar o vídeo ou playlist. '
+          'Confira o link e tente novamente.';
     }
   }
 
@@ -94,14 +107,14 @@ class _DownloadPageState extends State<DownloadPage> {
     if (link.trim().isEmpty) return;
     try {
       DownloadSpecs.instance.situacao.value = 'Situação: Carregando.';
+
       url = link;
 
-      late final DownloadVideo video;
-      try {
-        video = await _videoFromOEmbed(link);
-      } catch (_) {
-        video = DownloadVideo.fromYoutube(await yt.videos.get(link));
-      }
+      DownloadSpecs.instance.searchedVideo = null;
+      videos = [];
+      if (mounted) setState(() {});
+
+      final video = await _videoFromOEmbed(link);
 
       DownloadSpecs.instance.titleAtual.value = video.title;
       DownloadSpecs.instance.authorAtual.value = video.author;
@@ -110,14 +123,8 @@ class _DownloadPageState extends State<DownloadPage> {
           'Situação: Música pronta para baixar.';
       if (mounted) setState(() {});
     } catch (_) {
-      procurarPlaylist(link);
+      await procurarPlaylist(link, selecionarVideoUnico: true);
     }
-  }
-
-  Future<List<Video>> buscarVideos(String link) async {
-    final playlist = await yt.playlists.get(link);
-    final videosStream = yt.playlists.getVideos(playlist.id);
-    return await videosStream.take(200).toList();
   }
 
   Widget listarVideos() {
@@ -141,7 +148,7 @@ class _DownloadPageState extends State<DownloadPage> {
     return ListView.builder(
       itemCount: videos.length,
       itemBuilder: (context, index) {
-        final video = videos[index]['video'] as Video;
+        final video = videos[index]['video'] as DownloadVideo;
         final title = video.title;
         final canal = video.author;
 
@@ -193,7 +200,7 @@ class _DownloadPageState extends State<DownloadPage> {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(3),
                       child: Image.network(
-                        'https://img.youtube.com/vi/${video.id.value}/hqdefault.jpg',
+                        'https://img.youtube.com/vi/${video.id}/hqdefault.jpg',
                         width: 60,
                         height: 60,
                         fit: BoxFit.cover,
@@ -264,31 +271,28 @@ class _DownloadPageState extends State<DownloadPage> {
     final videosEscolhidos =
         videos
             .where((v) => v['selected'] == true)
-            .map<DownloadVideo>(
-              (v) => DownloadVideo.fromYoutube(v['video'] as Video),
-            )
+            .map<DownloadVideo>((v) => v['video'] as DownloadVideo)
             .toList();
 
     final videoPesquisado = DownloadSpecs.instance.searchedVideo;
 
     try {
       if (videosEscolhidos.isEmpty && videoPesquisado == null) {
-        throw StateError('Pesquise ou selecione vídeos antes de iniciar o download.');
+        throw StateError(
+          'Pesquise ou selecione vídeos antes de iniciar o download.',
+        );
       }
 
-      List<DownloadVideo> paraBaixar;
-
-      if (videoPesquisado != null) {
-        paraBaixar = [videoPesquisado];
-      } else {
-        paraBaixar = videosEscolhidos.reversed.toList();
-      }
+      final paraBaixar =
+          videosEscolhidos.isNotEmpty
+              ? videosEscolhidos.reversed.toList()
+              : [videoPesquisado!];
       await DownloadSpecs.instance.configurarDownloads(paraBaixar);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Falha no download: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Falha no download: $e')));
       }
     } finally {
       if (mounted) setState(() => _btnDownloadActv = true);
@@ -296,9 +300,9 @@ class _DownloadPageState extends State<DownloadPage> {
   }
 
   Future<DownloadVideo> _videoFromOEmbed(String videoUrl) async {
-    final id = VideoId.fromString(videoUrl);
+    final id = _extractVideoId(videoUrl);
     final endpoint = Uri.https('www.youtube.com', '/oembed', {
-      'url': 'https://www.youtube.com/watch?v=${id.value}',
+      'url': 'https://www.youtube.com/watch?v=$id',
       'format': 'json',
     });
 
@@ -317,7 +321,36 @@ class _DownloadPageState extends State<DownloadPage> {
       throw const FormatException('Resposta oEmbed sem título ou canal.');
     }
 
-    return DownloadVideo(id: id.value, title: title, author: author);
+    return DownloadVideo(id: id, title: title, author: author);
+  }
+
+  String _extractVideoId(String videoUrl) {
+    final uri = Uri.tryParse(videoUrl.trim());
+    String? id;
+
+    if (uri != null && uri.hasAuthority) {
+      id = uri.queryParameters['v'];
+      if (id == null && uri.host.toLowerCase() == 'youtu.be') {
+        if (uri.pathSegments.isNotEmpty) id = uri.pathSegments.first;
+      }
+      if (id == null) {
+        final segments = uri.pathSegments;
+        for (final marker in ['embed', 'shorts', 'live', 'v']) {
+          final markerIndex = segments.indexOf(marker);
+          if (markerIndex >= 0 && markerIndex + 1 < segments.length) {
+            id = segments[markerIndex + 1];
+            break;
+          }
+        }
+      }
+    } else {
+      id = videoUrl.trim();
+    }
+
+    if (id == null || !RegExp(r'^[\w-]{11}$').hasMatch(id)) {
+      throw const FormatException('O link não contém um ID de vídeo válido.');
+    }
+    return id;
   }
 
   @override

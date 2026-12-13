@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
 
@@ -47,6 +48,53 @@ class DownloadSpecs {
     directory = dir;
   }
 
+  Future<List<DownloadVideo>> fetchVideos(String url) async {
+    final processId = 'metadata_${DateTime.now().microsecondsSinceEpoch}';
+    try {
+      final rawJson = await _youtubeDownloadChannel
+          .invokeMethod<String>('fetchVideos', {
+            'url': url,
+            'processId': processId,
+          })
+          .timeout(const Duration(seconds: 45));
+      if (rawJson == null || rawJson.isEmpty) {
+        throw const FormatException('yt-dlp não retornou dados de vídeos.');
+      }
+
+      final decoded = jsonDecode(rawJson);
+      if (decoded is! Map) {
+        throw const FormatException('Resposta inesperada do yt-dlp.');
+      }
+
+      final playlist = Map<String, dynamic>.from(decoded);
+      final entries = playlist['entries'];
+      final rawEntries = entries is List ? entries : [playlist];
+      final videos =
+          rawEntries
+              .whereType<Map>()
+              .where((entry) => entry['id'] != null)
+              .map(
+                (entry) =>
+                    DownloadVideo.fromYtDlp(Map<String, dynamic>.from(entry)),
+              )
+              .toList();
+
+      if (videos.isEmpty) {
+        throw const FormatException(
+          'A playlist não contém vídeos disponíveis.',
+        );
+      }
+      return videos;
+    } on TimeoutException {
+      try {
+        await _youtubeDownloadChannel.invokeMethod<bool>('cancelDownload', {
+          'processId': processId,
+        });
+      } catch (_) {}
+      throw TimeoutException('A busca por vídeos excedeu 45 segundos.');
+    }
+  }
+
   // init
   Future<void> configurarDownloads(List<DownloadVideo> newVideos) async {
     videos = newVideos;
@@ -69,6 +117,7 @@ class DownloadSpecs {
 
   void finish() {
     videos = [];
+    searchedVideo = null;
     qntDownloads = 0;
     situacao.value = 'Situação: Em espera.';
     isDownloading.value = DownloadStates.waiting;
@@ -78,6 +127,7 @@ class DownloadSpecs {
   }
 
   Future<void> startDownloads() async {
+    directory = _resolveDownloadDirectory().path;
     isDownloading.value = DownloadStates.downloading;
 
     int qnt = 0;
@@ -114,79 +164,101 @@ class DownloadSpecs {
     String title,
     String artist,
   ) async {
-    await accessStorage().then((_) async {
-      progressAtual.value = 0.1;
+    directory = _resolveDownloadDirectory().path;
+    await accessStorage();
+
+    progressAtual.value = 0.1;
+    progressAtual.value = 0;
+    atualizarProgresso(progressAtual);
+
+    if (!directory.endsWith('/')) directory += '/';
+
+    await Directory(directory).create(recursive: true);
+
+    final safeTitle = title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    final videoId = video.id;
+
+    final mp3TempPath = '$directory$safeTitle.download.part.mp3';
+    final mp3path = '$directory$safeTitle.mp3';
+    String? sourcePath;
+    try {
+      sourcePath = await _downloadWithYtDlp(videoId);
+
+      await convertWebmToMp3(sourcePath, mp3TempPath);
+
+      await File(mp3TempPath).rename(mp3path);
+    } catch (_) {
+      _cleanPartialFailedDownloads(sourcePath, mp3TempPath, videoId);
+
+      final completed = File(mp3path);
+      if (await completed.exists()) await completed.delete();
       progressAtual.value = 0;
-      atualizarProgresso(progressAtual);
 
-      if (!directory.endsWith('/')) directory += '/';
+      rethrow;
+    }
 
-      await Directory(directory).create(recursive: true);
+    atualizarProgresso(progressAtual);
 
-      final safeTitle = title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-      final videoId = video.id;
+    final url = await fetchThumbnailUrl(video.id);
+    final img = await fetchThumbnailPicture(url);
 
-      final mp3TempPath = '$directory$safeTitle.download.part.mp3';
-      final mp3path = '$directory$safeTitle.mp3';
-      String? sourcePath;
-      try {
-        sourcePath = await _downloadWithYtDlp(videoId);
+    atualizarProgresso(progressAtual);
 
-        await convertWebmToMp3(sourcePath, mp3TempPath);
-
-        await File(mp3TempPath).rename(mp3path);
-      } catch (_) {
-        _cleanPartialFailedDownloads(sourcePath, mp3TempPath, videoId);
-
-        final completed = File(mp3path);
-        if (await completed.exists()) await completed.delete();
-        progressAtual.value = 0;
-
-        rethrow;
-      }
-
-      atualizarProgresso(progressAtual);
-
-      final url = await fetchThumbnailUrl(video.id);
-      final img = await fetchThumbnailPicture(url);
-
-      atualizarProgresso(progressAtual);
-
-      await Playlists.editarTags(mp3path, {
-        'title': title,
-        'trackArtist': artist,
-        'year': video.uploadDate?.year,
-        'pictures': img,
-      });
-      atualizarProgresso(progressAtual);
-
-      final song = await waitForMediaStore(mp3path);
-
-      if (song != null) {
-        final fileStat = await File(mp3path).stat();
-        final lastModified = fileStat.modified.toIso8601String();
-
-        final musicBaixada = MediaItem(
-          id: song.uri!,
-          title: song.title,
-          artist: song.artist,
-          album: song.album,
-          genre: song.genre,
-          duration: Duration(milliseconds: song.duration ?? 0),
-          artUri: Uri.parse(url),
-
-          extras: {'lastModified': lastModified, 'path': song.data},
-        );
-
-        mscAudPl.actlist.addDownloadedSong(musicBaixada, song.data);
-      }
-
-      await Playlists.atualizarNoMediaStore(mp3path);
-      atualizarProgresso(progressAtual);
+    await Playlists.editarTags(mp3path, {
+      'title': title,
+      'trackArtist': artist,
+      'year': video.uploadDate?.year,
+      'pictures': img,
     });
+    atualizarProgresso(progressAtual);
+
+    final song = await waitForMediaStore(mp3path);
+
+    if (song != null) {
+      final fileStat = await File(mp3path).stat();
+      final lastModified = fileStat.modified.toIso8601String();
+
+      final musicBaixada = MediaItem(
+        id: song.uri!,
+        title: song.title,
+        artist: song.artist,
+        album: song.album,
+        genre: song.genre,
+        duration: Duration(milliseconds: song.duration ?? 0),
+        artUri: Uri.parse(url),
+
+        extras: {'lastModified': lastModified, 'path': song.data},
+      );
+
+      mscAudPl.actlist.addDownloadedSong(musicBaixada, song.data);
+    }
+
+    await Playlists.atualizarNoMediaStore(mp3path);
+    atualizarProgresso(progressAtual);
   }
 
-  void _cleanPartialFailedDownloads(String? sourcePath, String mp3TempPath, String videoId) async{
+  Directory _resolveDownloadDirectory() {
+    final configuredPath = directory.trim();
+    if (configuredPath.isEmpty || !Directory(configuredPath).isAbsolute) {
+      throw StateError('Configure um caminho absoluto para os downloads.');
+    }
+
+    final outputDirectory = Directory(configuredPath);
+    final rootDirectory = Directory(Platform.pathSeparator);
+    if (outputDirectory.absolute.path == rootDirectory.absolute.path) {
+      throw StateError(
+        'A raiz do dispositivo não pode ser usada para downloads.',
+      );
+    }
+
+    return outputDirectory;
+  }
+
+  void _cleanPartialFailedDownloads(
+    String? sourcePath,
+    String mp3TempPath,
+    String videoId,
+  ) async {
     for (final partialPath in [
       sourcePath,
       mp3TempPath,
@@ -220,26 +292,29 @@ class DownloadSpecs {
 
     resetStallTimer();
 
-    final subscription = _youtubeProgressChannel.receiveBroadcastStream().listen(
-      (dynamic event) {
-        if (event is! Map || event['processId'] != processId) {
-          return;
-        }
+    final subscription = _youtubeProgressChannel
+        .receiveBroadcastStream()
+        .listen(
+          (dynamic event) {
+            if (event is! Map || event['processId'] != processId) {
+              return;
+            }
 
-        final value = (event['progress'] as num?)?.toDouble();
-        if (value == null) {
-          return;
-        }
+            final value = (event['progress'] as num?)?.toDouble();
+            if (value == null) {
+              return;
+            }
 
-        final visibleProgress = value.toStringAsFixed(1);
-        if (visibleProgress != lastProgress) {
-          lastProgress = visibleProgress;
-          resetStallTimer();
-        }
-        progressAtual.value = (100 / 6) + (100 / 6) * (value / 100);
-      },
-      onError: (Object error) => log('yt-dlp progress channel error: $error'),
-    );
+            final visibleProgress = value.toStringAsFixed(1);
+            if (visibleProgress != lastProgress) {
+              lastProgress = visibleProgress;
+              resetStallTimer();
+            }
+            progressAtual.value = (100 / 6) + (100 / 6) * (value / 100);
+          },
+          onError:
+              (Object error) => log('yt-dlp progress channel error: $error'),
+        );
 
     try {
       final sourcePath = await _youtubeDownloadChannel
