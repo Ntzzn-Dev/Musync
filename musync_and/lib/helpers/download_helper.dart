@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 import 'dart:io';
 
@@ -6,21 +7,30 @@ import 'package:audiotags/audiotags.dart';
 import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter_new/return_code.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:musync_and/dtos/download_video.dart';
 import 'package:musync_and/helpers/enum_helpers.dart';
 import 'package:musync_and/services/fetch_songs.dart';
 import 'package:musync_and/services/playlists.dart';
 import 'package:on_audio_query/on_audio_query.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 import 'package:http/http.dart' as http;
 import 'package:musync_and/helpers/audio_player_helper.dart';
+
+const _youtubeDownloadChannel = MethodChannel(
+  'br.com.nathandv.musync_and/youtube_download',
+);
+const _youtubeProgressChannel = EventChannel(
+  'br.com.nathandv.musync_and/youtube_progress',
+);
 
 class DownloadSpecs {
   DownloadSpecs._internal();
   static final DownloadSpecs instance = DownloadSpecs._internal();
 
   ValueNotifier<double> progressAtual = ValueNotifier(0);
-  List<Video> videos = [];
+  List<DownloadVideo> videos = [];
+  DownloadVideo? searchedVideo;
   int qntDownloads = 0;
   ValueNotifier<String> situacao = ValueNotifier('Situação: Em espera.');
   ValueNotifier<String> titleAtual = ValueNotifier('Titulo');
@@ -31,23 +41,29 @@ class DownloadSpecs {
 
   String directory = '';
   double incremento = 100 / 6;
-
-  late YoutubeExplode yt;
+  static const Duration progressTimeout = Duration(seconds: 90);
 
   void setDirectory(String dir) {
     directory = dir;
   }
 
   // init
-  void configurarDownloads(List<Video> newVideos) async {
-    yt = YoutubeExplode();
+  Future<void> configurarDownloads(List<DownloadVideo> newVideos) async {
     videos = newVideos;
     qntDownloads = newVideos.length;
     situacao.value = 'Situação: Em espera.';
     try {
       await startDownloads();
-    } finally {
-      yt.close();
+    } catch (e, stackTrace) {
+      log(
+        'Falha ao baixar música do YouTube',
+        error: e,
+        stackTrace: stackTrace,
+      );
+      situacao.value = 'Falha no download: $e';
+      progressAtual.value = 0;
+      isDownloading.value = DownloadStates.waiting;
+      Error.throwWithStackTrace(Exception(e), stackTrace);
     }
   }
 
@@ -93,48 +109,48 @@ class DownloadSpecs {
     }
   }
 
-  Future<void> baixarAudio(Video video, String title, String artist) async {
+  Future<void> baixarAudio(
+    DownloadVideo video,
+    String title,
+    String artist,
+  ) async {
     await accessStorage().then((_) async {
       progressAtual.value = 0.1;
-      var manifest = await yt.videos.streams.getManifest(
-        video.id,
-        ytClients: [YoutubeApiClient.androidVr],
-      );
       progressAtual.value = 0;
       atualizarProgresso(progressAtual);
-      log('1');
-
-      var audio = manifest.audioOnly.withHighestBitrate();
-
-      log('1.1 $directory');
 
       if (!directory.endsWith('/')) directory += '/';
 
       await Directory(directory).create(recursive: true);
 
-      String webmpath =
-          '$directory${title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')}.webm';
+      final safeTitle = title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+      final videoId = video.id;
 
-      String mp3path =
-          '$directory${title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')}.mp3';
+      final mp3TempPath = '$directory$safeTitle.download.part.mp3';
+      final mp3path = '$directory$safeTitle.mp3';
+      String? sourcePath;
+      try {
+        sourcePath = await _downloadWithYtDlp(videoId);
 
-      log('1.2');
-      var file = File(webmpath);
+        await convertWebmToMp3(sourcePath, mp3TempPath);
 
-      log('1.3');
-      await yt.videos.streamsClient.get(audio).pipe(file.openWrite());
+        await File(mp3TempPath).rename(mp3path);
+      } catch (_) {
+        _cleanPartialFailedDownloads(sourcePath, mp3TempPath, videoId);
+
+        final completed = File(mp3path);
+        if (await completed.exists()) await completed.delete();
+        progressAtual.value = 0;
+
+        rethrow;
+      }
+
       atualizarProgresso(progressAtual);
-      log('1.4');
 
-      await convertWebmToMp3(webmpath, mp3path);
-      atualizarProgresso(progressAtual);
-      log('2');
-
-      final url = await fetchThumbnailUrl(video.id.value);
+      final url = await fetchThumbnailUrl(video.id);
       final img = await fetchThumbnailPicture(url);
 
       atualizarProgresso(progressAtual);
-      log('3');
 
       await Playlists.editarTags(mp3path, {
         'title': title,
@@ -143,7 +159,6 @@ class DownloadSpecs {
         'pictures': img,
       });
       atualizarProgresso(progressAtual);
-      log('4');
 
       await onAudioQuery.scanMedia(mp3path);
       final song = await waitForMediaStore(mp3path);
@@ -167,16 +182,96 @@ class DownloadSpecs {
         mscAudPl.actlist.songsAll.add(musicBaixada);
         mscAudPl.actlist.songsAllPlaylist.add(musicBaixada);
 
-        log('✅ Música adicionada: ${musicBaixada.title} ${musicBaixada.id}');
-        log(
-          '${mscAudPl.actlist.songsAll.last.title} - ${mscAudPl.actlist.songsAll.first.title}',
-        );
       }
 
       await Playlists.atualizarNoMediaStore(mp3path);
       atualizarProgresso(progressAtual);
-      log('5');
     });
+  }
+
+  void _cleanPartialFailedDownloads(String? sourcePath, String mp3TempPath, String videoId) async{
+    for (final partialPath in [
+      sourcePath,
+      mp3TempPath,
+      ...Directory(directory)
+          .listSync()
+          .whereType<File>()
+          .where((file) => file.path.contains('.musync_$videoId.'))
+          .map((file) => file.path),
+    ]) {
+      if (partialPath == null) continue;
+      final partial = File(partialPath);
+      if (await partial.exists()) await partial.delete();
+    }
+  }
+
+  Future<String> _downloadWithYtDlp(String videoId) async {
+    final processId = '${DateTime.now().microsecondsSinceEpoch}_$videoId';
+    var lastProgress = '';
+    Timer? stalledTimer;
+    var cancelledForStall = false;
+
+    void resetStallTimer() {
+      stalledTimer?.cancel();
+      stalledTimer = Timer(progressTimeout, () async {
+        cancelledForStall = true;
+        await _youtubeDownloadChannel.invokeMethod<bool>('cancelDownload', {
+          'processId': processId,
+        });
+      });
+    }
+
+    resetStallTimer();
+
+    final subscription = _youtubeProgressChannel.receiveBroadcastStream().listen(
+      (dynamic event) {
+        if (event is! Map || event['processId'] != processId) {
+          return;
+        }
+
+        final value = (event['progress'] as num?)?.toDouble();
+        if (value == null) {
+          return;
+        }
+
+        final visibleProgress = value.toStringAsFixed(1);
+        if (visibleProgress != lastProgress) {
+          lastProgress = visibleProgress;
+          resetStallTimer();
+        }
+        progressAtual.value = (100 / 6) + (100 / 6) * (value / 100);
+      },
+      onError: (Object error) => log('yt-dlp progress channel error: $error'),
+    );
+
+    try {
+      final sourcePath = await _youtubeDownloadChannel
+          .invokeMethod<String>('downloadAudio', {
+            'url': 'https://www.youtube.com/watch?v=$videoId',
+            'directory': directory,
+            'processId': processId,
+          })
+          .timeout(progressTimeout * 20);
+      if (sourcePath == null || sourcePath.isEmpty) {
+        throw Exception('yt-dlp não retornou o arquivo baixado.');
+      }
+      return sourcePath;
+    } on TimeoutException {
+      await _youtubeDownloadChannel.invokeMethod<bool>('cancelDownload', {
+        'processId': processId,
+      });
+      throw TimeoutException('O download excedeu o limite de tempo.');
+    } on PlatformException catch (error) {
+      if (cancelledForStall) {
+        throw TimeoutException(
+          'O progresso ficou parado por 90 segundos; download cancelado.',
+        );
+      }
+      throw Exception(error.message ?? error.code);
+    } finally {
+      stalledTimer?.cancel();
+      await subscription.cancel();
+    }
   }
 
   Future<SongModel?> waitForMediaStore(
@@ -237,7 +332,8 @@ class DownloadSpecs {
   }
 
   Future<void> convertWebmToMp3(String webmpath, String mp3path) async {
-    final comando = '-i "$webmpath" -vn -acodec libmp3lame -q:a 2 "$mp3path"';
+    final comando =
+        '-i "$webmpath" -vn -acodec libmp3lame -q:a 2 -f mp3 "$mp3path"';
 
     await FFmpegKit.execute(comando).then((session) async {
       final returnCode = await session.getReturnCode();
@@ -247,6 +343,9 @@ class DownloadSpecs {
         await File(webmpath).delete();
       } else {
         log('Erro ao converter: $returnCode');
+        throw Exception(
+          'Não foi possível converter o áudio (código $returnCode).',
+        );
       }
     });
   }

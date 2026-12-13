@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:musync_and/dtos/download_video.dart';
 import 'package:musync_and/helpers/download_helper.dart';
 import 'package:musync_and/helpers/preferences_helper.dart';
 import 'package:musync_and/themes.dart';
@@ -7,6 +10,7 @@ import 'package:musync_and/widgets/popup_add.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
+import 'package:http/http.dart' as http;
 
 class DownloadPage extends StatefulWidget {
   const DownloadPage({super.key});
@@ -51,7 +55,7 @@ class _DownloadPageState extends State<DownloadPage> {
     String directory = await PreferencesHelper.getDownloadDirectory();
     DownloadSpecs.instance.setDirectory(directory);
 
-    if (directory == '') {
+    if (directory == '' && mounted) {
       showPopupAdd(
         context,
         'Adicione um diretório padrão para musicas baixadas',
@@ -74,12 +78,12 @@ class _DownloadPageState extends State<DownloadPage> {
       List<Video> resultado = await buscarVideos(url);
 
       videos =
-          resultado
-              .map((video) => {'video': video, 'selected': false})
-              .toList();
-      setState(() {});
-    } catch (e) {
-      return;
+          resultado.map((video) => {'video': video, 'selected': false}).toList();
+      if (mounted) setState(() {});
+    } catch (_) {
+      DownloadSpecs.instance.situacao.value =
+        'Não foi possível carregar o vídeo ou playlist. '
+        'Confira o link e tente novamente.';
     }
   }
 
@@ -87,18 +91,25 @@ class _DownloadPageState extends State<DownloadPage> {
   final padding = const EdgeInsets.all(8.0);
 
   Future<void> buscarVideo(String link) async {
+    if (link.trim().isEmpty) return;
     try {
       DownloadSpecs.instance.situacao.value = 'Situação: Carregando.';
       url = link;
 
-      var video = await yt.videos.get(link);
+      late final DownloadVideo video;
+      try {
+        video = await _videoFromOEmbed(link);
+      } catch (_) {
+        video = DownloadVideo.fromYoutube(await yt.videos.get(link));
+      }
 
       DownloadSpecs.instance.titleAtual.value = video.title;
       DownloadSpecs.instance.authorAtual.value = video.author;
-
+      DownloadSpecs.instance.searchedVideo = video;
       DownloadSpecs.instance.situacao.value =
           'Situação: Música pronta para baixar.';
-    } catch (e) {
+      if (mounted) setState(() {});
+    } catch (_) {
       procurarPlaylist(link);
     }
   }
@@ -245,6 +256,70 @@ class _DownloadPageState extends State<DownloadPage> {
         : safe;
   }
 
+  void pressBtnDownload() async {
+    if (!_btnDownloadActv) return;
+
+    setState(() => _btnDownloadActv = false);
+
+    final videosEscolhidos =
+        videos
+            .where((v) => v['selected'] == true)
+            .map<DownloadVideo>(
+              (v) => DownloadVideo.fromYoutube(v['video'] as Video),
+            )
+            .toList();
+
+    final videoPesquisado = DownloadSpecs.instance.searchedVideo;
+
+    try {
+      if (videosEscolhidos.isEmpty && videoPesquisado == null) {
+        throw StateError('Pesquise ou selecione vídeos antes de iniciar o download.');
+      }
+
+      List<DownloadVideo> paraBaixar;
+
+      if (videoPesquisado != null) {
+        paraBaixar = [videoPesquisado];
+      } else {
+        paraBaixar = videosEscolhidos.reversed.toList();
+      }
+      await DownloadSpecs.instance.configurarDownloads(paraBaixar);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Falha no download: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _btnDownloadActv = true);
+    }
+  }
+
+  Future<DownloadVideo> _videoFromOEmbed(String videoUrl) async {
+    final id = VideoId.fromString(videoUrl);
+    final endpoint = Uri.https('www.youtube.com', '/oembed', {
+      'url': 'https://www.youtube.com/watch?v=${id.value}',
+      'format': 'json',
+    });
+
+    final response = await http
+        .get(endpoint)
+        .timeout(const Duration(seconds: 15));
+
+    if (response.statusCode != 200) {
+      throw Exception('O YouTube não retornou os dados públicos deste vídeo.');
+    }
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    final title = data['title'] as String?;
+    final author = data['author_name'] as String?;
+    if (title == null || author == null) {
+      throw const FormatException('Resposta oEmbed sem título ou canal.');
+    }
+
+    return DownloadVideo(id: id.value, title: title, author: author);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -310,15 +385,16 @@ class _DownloadPageState extends State<DownloadPage> {
                         hintText: 'Colar URL (vídeo ou playlist)',
                         suffixIcon: IconButton(
                           onPressed: () async {
-                            setState(() {
-                              url = textController.text;
-                            });
-                            buscarVideo(url);
+                            setState(() => url = textController.text.trim());
+                            await buscarVideo(url);
                           },
                           icon: Icon(Icons.search),
                         ),
                       ),
-                      onChanged: (url) => buscarVideo(url),
+                      onSubmitted: (value) async {
+                        setState(() => url = value.trim());
+                        await buscarVideo(value.trim());
+                      },
                     ),
                   ),
                   ValueListenableBuilder<double>(
@@ -395,29 +471,7 @@ class _DownloadPageState extends State<DownloadPage> {
             bottom: 16,
             right: 16,
             child: ElevatedButton(
-              onPressed: () async {
-                if (_btnDownloadActv == false) return;
-
-                setState(() {
-                  _btnDownloadActv = false;
-                });
-
-                List<Video> videosEscolhidos =
-                    videos
-                        .where((v) => v['selected'] == true)
-                        .map<Video>((v) => v['video'] as Video)
-                        .toList();
-
-                if (videosEscolhidos.isEmpty) {
-                  DownloadSpecs.instance.configurarDownloads([
-                    await yt.videos.get(url),
-                  ]);
-                } else {
-                  DownloadSpecs.instance.configurarDownloads(
-                    videosEscolhidos.reversed.toList(),
-                  );
-                }
-              },
+              onPressed: pressBtnDownload,
               style: ButtonStyle(
                 shape: WidgetStateProperty.all(const CircleBorder()),
                 padding: WidgetStateProperty.all(const EdgeInsets.all(20)),

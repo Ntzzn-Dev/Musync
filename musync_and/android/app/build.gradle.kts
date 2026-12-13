@@ -27,6 +27,10 @@ android {
         jvmTarget = JavaVersion.VERSION_11.toString()
     }
 
+    packaging {
+        jniLibs.useLegacyPackaging = true
+    }
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "br.com.nathandv.musync_and"
@@ -36,6 +40,10 @@ android {
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+        }
     }
 
     buildTypes {
@@ -59,6 +67,11 @@ android {
             }
         }
     }
+}
+
+dependencies {
+    // Isolated proof of concept: run yt-dlp locally on Android.
+    implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
 }
 
 flutter {

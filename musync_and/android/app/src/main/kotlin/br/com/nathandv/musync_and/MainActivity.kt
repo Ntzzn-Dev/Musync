@@ -18,6 +18,7 @@ import io.flutter.plugins.GeneratedPluginRegistrant
 class MainActivity : AudioServiceActivity() {
     private val CHANNEL = "br.com.nathandv.musync_and/scanfile"
     private val UPDATER_CHANNEL = "br.com.nathandv.musync_and/updater"
+    private lateinit var youtubeDownloadBridge: YoutubeDownloadBridge
 
     override fun onPostResume() {
         super.onPostResume()
@@ -40,6 +41,12 @@ class MainActivity : AudioServiceActivity() {
         super.configureFlutterEngine(flutterEngine)
 
         GeneratedPluginRegistrant.registerWith(flutterEngine)
+
+        youtubeDownloadBridge = YoutubeDownloadBridge(
+            applicationContext,
+            flutterEngine.dartExecutor.binaryMessenger,
+        )
+        youtubeDownloadBridge.register()
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
