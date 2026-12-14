@@ -56,7 +56,7 @@ class _ControlPageState extends State<ControlPage> {
         final playlistTag = mscAudPl.actlist.atualPlaylist.value.tag;
         return ValueListenableBuilder<int>(
           valueListenable: mscAudPl.queueOrderVersion,
-          builder: (context, _version, _child) => FutureBuilder<bool>(
+          builder: (context, version, child) => FutureBuilder<bool>(
             future:
                 isUp
                     ? DatabaseHelper.instance.isLastUped(
@@ -187,7 +187,7 @@ class _ControlPageState extends State<ControlPage> {
     return Scaffold(
       body: Container(
         padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top),
-        color: Theme.of(context).colorScheme.surface,
+        color: Theme.of(context).scaffoldBackgroundColor,
         child: Stack(
           children: [
             Column(
@@ -336,60 +336,70 @@ class _ControlPageState extends State<ControlPage> {
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 22.0,
                                           ),
-                                          child: Stack(
-                                            clipBehavior: Clip.none,
-                                            children: [
-                                              Positioned(
-                                                left: 10,
-                                                top: 7,
-                                                child: Container(
-                                                  width: 40,
-                                                  height: 40,
-                                                  alignment: Alignment.center,
-                                                  decoration:
-                                                      BoxDecoration(
-                                                        color: Theme.of(context).colorScheme.primaryContainer,
-                                                        shape: BoxShape.circle,
-                                                      ),
-                                                  child: Padding(
-                                                    padding:
-                                                        const EdgeInsets.only(
-                                                          bottom: 4,
-                                                          right: 4,
+                                          child: StreamBuilder<List<MediaItem>>(
+                                            stream: mscAudPl.queue,
+                                            initialData: mscAudPl.queue.value,
+                                            builder: (context, queueSnapshot) {
+                                              final musicCount =
+                                                  queueSnapshot.data?.length ?? 0;
+                                              return ValueListenableBuilder<int>(
+                                                valueListenable: mscAudPl.currentIndex,
+                                                builder: (context, currentIndex, _) {
+                                                  final colors = Theme.of(context).colorScheme;
+                                                  return Stack(
+                                                    clipBehavior: Clip.none,
+                                                    children: [
+                                                      Positioned(
+                                                        left: 10,
+                                                        top: 7,
+                                                        child: Container(
+                                                          width: 40,
+                                                          height: 40,
+                                                          alignment: Alignment.center,
+                                                          decoration: BoxDecoration(
+                                                            color: colors.primaryContainer,
+                                                            shape: BoxShape.circle,
+                                                          ),
+                                                          child: Padding(
+                                                            padding: const EdgeInsets.only(
+                                                              bottom: 4,
+                                                              right: 4,
+                                                            ),
+                                                            child: Align(
+                                                              alignment: Alignment.bottomRight,
+                                                              child: Text(
+                                                                '$musicCount',
+                                                                style: TextStyle(
+                                                                  fontSize: 15,
+                                                                  fontWeight: FontWeight.bold,
+                                                                  color: colors.primary,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ),
                                                         ),
-                                                    child: Align(
-                                                      alignment:
-                                                          Alignment.bottomRight,
-                                                      child: Text(
-                                                        '${mscAudPl.actlist.getLengthMusicListAtual()}',
-                                                        style: TextStyle(
-                                                          fontSize: 15,
-                                                          fontWeight:
-                                                              FontWeight.bold,
-                                                          color: Theme.of(context).colorScheme.primary,
+                                                      ),
+                                                      Container(
+                                                        width: 32,
+                                                        height: 32,
+                                                        alignment: Alignment.center,
+                                                        decoration: BoxDecoration(
+                                                          color: colors.primary,
+                                                          shape: BoxShape.circle,
+                                                        ),
+                                                        child: Text(
+                                                          '${currentIndex + 1}',
+                                                          style: TextStyle(
+                                                            fontWeight: FontWeight.bold,
+                                                            color: colors.onPrimary,
+                                                          ),
                                                         ),
                                                       ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                              Container(
-                                                width: 32,
-                                                height: 32,
-                                                alignment: Alignment.center,
-                                                decoration: BoxDecoration(
-                                                  color: Theme.of(context).colorScheme.primary,
-                                                  shape: BoxShape.circle,
-                                                ),
-                                                child: Text(
-                                                  '${mscAudPl.currentIndex.value + 1}',
-                                                  style: TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Theme.of(context).colorScheme.onSurface,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
+                                                    ],
+                                                  );
+                                                },
+                                              );
+                                            },
                                           ),
                                         ),
                                       ],

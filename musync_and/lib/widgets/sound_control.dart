@@ -89,7 +89,7 @@ class _SoundControlState extends State<SoundControl> {
               Container(
                 height: height,
                 decoration: BoxDecoration(
-                  color: const Color.fromARGB(255, 48, 48, 48),
+                  color: Theme.of(context).colorScheme.onInverseSurface,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: ClipRRect(
@@ -114,7 +114,10 @@ class _SoundControlState extends State<SoundControl> {
                   width: knobSize,
                   height: knobSize,
                   decoration: const BoxDecoration(shape: BoxShape.circle),
-                  child: Center(child: Icon(iconeVol, size: knobSize)),
+                  child: Center(child: Icon(iconeVol,
+                      size: knobSize,
+                      color: Theme.of(context).colorScheme.onInverseSurface)
+                  ),
                 ),
               ),
             ],

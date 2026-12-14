@@ -56,7 +56,7 @@ class _PlayerState extends State<Player> {
                   )
                   : Image.asset(
                     'assets/dice.png',
-                    color: const Color.fromARGB(255, 243, 160, 34),
+                    color: Theme.of(context).colorScheme.primary,
                     colorBlendMode: BlendMode.srcIn,
                     width: 18,
                   ),
@@ -333,7 +333,7 @@ class _PlayerState extends State<Player> {
                               ? Icon(Icons.keyboard_double_arrow_right_sharp)
                               : Image.asset(
                                 'assets/dice.png',
-                                color: Color.fromARGB(255, 243, 160, 34),
+                                color: Theme.of(context).colorScheme.primary,
                                 colorBlendMode: BlendMode.srcIn,
                                 width: 18,
                               ),

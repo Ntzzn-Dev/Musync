@@ -257,7 +257,7 @@ Future<bool> insertPlaylistMenu(
                         return Container(
                           color:
                               playlist.haveMusic ?? false
-                                  ? Color.fromARGB(255, 243, 160, 34)
+                                  ? Theme.of(context).colorScheme.primary
                                   : null,
                           child: InkWell(
                             borderRadius: BorderRadius.circular(8),
@@ -384,7 +384,7 @@ Widget searchMenu(
               width: 30,
               child: Icon(
                 Icons.close,
-                color: Color.fromARGB(255, 243, 160, 34),
+                color: Theme.of(context).colorScheme.primary,
               ),
             ),
           ),

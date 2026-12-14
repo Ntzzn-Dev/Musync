@@ -28,6 +28,7 @@ final lightShadowColor = Color.fromARGB(255, 0, 0, 0);
 final darkSurface = Color.fromARGB(255, 38, 38, 39);
 final darkCardSurface = Color.fromARGB(255, 31, 31, 33);
 final darkOverlaySurface = Color.fromARGB(255, 23, 23, 24);
+final darkNavigationSurface = Color.fromARGB(255, 13, 13, 14);
 final darkShadowColor = Color.fromARGB(255, 8, 8, 10);
 final darkPrimaryText = Color.fromARGB(255, 214, 214, 214);
 final darkSecondaryText = Color.fromARGB(255, 160, 160, 160);
@@ -47,7 +48,9 @@ ThemeData lighttheme() {
       primary: brandAccent,
       onPrimary: lightOnBrandAccent,
       secondary: brandAccent,
-      surface: lightSurface,
+      surface: lightCardSurface,
+      surfaceContainerLowest: lightInputFill,
+      primaryContainer: lightInputFill,
       onSurface: lightPrimaryText,
       onSurfaceVariant: lightSecondaryText,
       error: errorColor,
@@ -247,14 +250,16 @@ ThemeData darktheme() {
       onPrimary: darkOnBrandAccent,
       secondary: brandAccent,
       surface: darkSurface,
+      surfaceContainerLowest: darkNavigationSurface,
+      primaryContainer: darkOverlaySurface,
       onSurface: darkPrimaryText,
       onSurfaceVariant: darkSecondaryText,
       error: errorColor,
       tertiary: successColor,
     ),
-    scaffoldBackgroundColor: darkSurface,
+    scaffoldBackgroundColor: darkOverlaySurface,
     appBarTheme: AppBarTheme(
-      backgroundColor: darkOverlaySurface,
+      backgroundColor: darkNavigationSurface,
       foregroundColor: brandAccent,
       surfaceTintColor: darkOverlaySurface,
     ),

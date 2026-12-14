@@ -661,7 +661,7 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
                         child: Container(
                           padding: const EdgeInsets.all(16.0),
                           decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.surface,
+                            color: Theme.of(context).colorScheme.surfaceContainerLowest,
                             border: Border(
                               bottom: BorderSide(
                                 color:
@@ -693,7 +693,7 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
                         child: Container(
                           padding: const EdgeInsets.all(16.0),
                           decoration: BoxDecoration(
-                            color: Theme.of(context).colorScheme.surface,
+                            color: Theme.of(context).colorScheme.surfaceContainerLowest,
                             border: Border(
                               bottom: BorderSide(
                                 color:
@@ -717,7 +717,7 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
                     ),
                     Container(
                       height: double.infinity,
-                      color: Theme.of(context).colorScheme.surface,
+                      color: Theme.of(context).colorScheme.surfaceContainerLowest,
                       child: InkWell(
                         onTap: _toggleTop,
                         child: Padding(
