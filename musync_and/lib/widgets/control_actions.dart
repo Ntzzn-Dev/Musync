@@ -4,7 +4,6 @@ import 'package:musync_and/services/audio_player.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:musync_and/services/ekosystem.dart';
 import 'package:musync_and/services/media_atual.dart';
-import 'package:musync_and/themes.dart';
 
 Widget buildSliderMusic() {
   if (eko.conected.value) {
@@ -79,7 +78,7 @@ Widget _buildSlider(
                 'CONECTADO AO DESKTOP',
                 style: TextStyle(
                   fontFamily: 'Default-Thin',
-                  color: baseAppColor,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
             Text(
@@ -148,7 +147,7 @@ Widget buildAudioHandlerButtons(ButtonTypes type) {
                 ? Icon(Icons.keyboard_double_arrow_right_sharp, size: 45)
                 : Image.asset(
                   'assets/dice.png',
-                  color: baseAppColor,
+                  color: Theme.of(context).colorScheme.primary,
                   colorBlendMode: BlendMode.srcIn,
                   width: 45,
                 ),
@@ -183,7 +182,7 @@ Widget buildAudioHandlerButtons(ButtonTypes type) {
                 )
                 : Image.asset(
                   'assets/dice.png',
-                  color: baseAppColor,
+                  color: Theme.of(context).colorScheme.primary,
                   colorBlendMode: BlendMode.srcIn,
                   width: 45,
                 ),

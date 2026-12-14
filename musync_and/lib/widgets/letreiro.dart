@@ -26,6 +26,7 @@ class _LetreiroState extends State<Letreiro> {
   late final ScrollController _scrollController;
   late GlobalKey _textKey;
   bool _isScrolling = false;
+  int _scrollGeneration = 0;
   double _targetScrollOffset = 0;
   bool _centralizar = false;
 
@@ -37,52 +38,84 @@ class _LetreiroState extends State<Letreiro> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _measureAndScroll());
   }
 
-  Future<void> _measureAndScroll() async {
+  @override
+  void didUpdateWidget(covariant Letreiro oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.texto != widget.texto ||
+        oldWidget.fontSize != widget.fontSize ||
+        oldWidget.blankSpace != widget.blankSpace) {
+      _stopScroll();
+      _centralizar = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _measureAndScroll());
+    }
+  }
+
+  void _measureAndScroll() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final RenderBox? textBox =
-          _textKey.currentContext?.findRenderObject() as RenderBox?;
-      if (textBox != null && mounted) {
-        final double textWidth = textBox.size.width;
+      if (!mounted || !_scrollController.hasClients) return;
 
-        _targetScrollOffset = textWidth + widget.blankSpace;
+      final textContext = _textKey.currentContext;
+      if (textContext == null || !textContext.mounted) return;
 
-        if (textWidth <= _scrollController.position.maxScrollExtent) {
-          if (_centralizar) {
-            setState(() {
-              _centralizar = false;
-            });
-          }
-          _startScroll();
-        } else {
-          if (!_centralizar) {
-            setState(() {
-              _centralizar = true;
-            });
-          }
+      final textBox = textContext.findRenderObject() as RenderBox?;
+      if (textBox == null || !mounted || !_scrollController.hasClients) return;
+
+      final textWidth = textBox.size.width;
+      _targetScrollOffset = textWidth + widget.blankSpace;
+
+      final viewportWidth = _scrollController.position.viewportDimension;
+      if (textWidth > viewportWidth) {
+        if (_centralizar) {
+          setState(() => _centralizar = false);
+        }
+        _startScroll();
+      } else {
+        _stopScroll();
+        if (!_centralizar) {
+          setState(() => _centralizar = true);
         }
       }
     });
   }
 
   void _startScroll() async {
-    if (_isScrolling) return;
+    if (_isScrolling || !mounted || !_scrollController.hasClients) return;
     _isScrolling = true;
+    final generation = _scrollGeneration;
 
-    while (mounted) {
-      await _scrollController.animateTo(
-        _targetScrollOffset,
-        duration: Duration(seconds: widget.fullTime),
-        curve: Curves.linear,
-      );
-      if (_scrollController.hasClients) {
+    try {
+      while (mounted &&
+          generation == _scrollGeneration &&
+          _scrollController.hasClients) {
+        await _scrollController.animateTo(
+          _targetScrollOffset,
+          duration: Duration(seconds: widget.fullTime),
+          curve: Curves.linear,
+        );
+        if (!mounted ||
+            generation != _scrollGeneration ||
+            !_scrollController.hasClients) {
+          break;
+        }
         _scrollController.jumpTo(0);
+        await Future.delayed(Duration(milliseconds: widget.timeStoped));
       }
-      await Future.delayed(Duration(milliseconds: widget.timeStoped));
+    } finally {
+      if (generation == _scrollGeneration) _isScrolling = false;
+    }
+  }
+
+  void _stopScroll() {
+    _scrollGeneration++;
+    _isScrolling = false;
+    if (mounted && _scrollController.hasClients) {
+      _scrollController.jumpTo(0);
     }
   }
 
   @override
   void dispose() {
+    _scrollGeneration++;
     _scrollController.dispose();
     super.dispose();
   }
@@ -113,6 +146,7 @@ class _LetreiroState extends State<Letreiro> {
     }
 
     return SizedBox(
+      width: double.infinity,
       height: altura,
       child: ListView(
         controller: _scrollController,

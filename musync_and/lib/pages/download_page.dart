@@ -136,7 +136,7 @@ class _DownloadPageState extends State<DownloadPage> {
             'Adicione uma playlist padrão nas configurações para exibir seus vídeos aqui',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Colors.grey[700],
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 16,
               fontStyle: FontStyle.italic,
             ),
@@ -159,13 +159,13 @@ class _DownloadPageState extends State<DownloadPage> {
             Container(
               height: 30,
               width: double.infinity,
-              color: const Color.fromARGB(255, 54, 54, 54),
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               alignment: Alignment.centerLeft,
               child: Text(
                 '$index',
-                style: const TextStyle(
-                  color: Color.fromARGB(255, 243, 160, 34),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
                 ),
@@ -179,7 +179,7 @@ class _DownloadPageState extends State<DownloadPage> {
           Container(
             color:
                 videos[index]['selected']
-                    ? Color.fromARGB(25, 243, 160, 34)
+                    ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.1)
                     : null,
             height: 78,
             child: InkWell(
@@ -225,9 +225,9 @@ class _DownloadPageState extends State<DownloadPage> {
                           const SizedBox(height: 2),
                           Text(
                             canal,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
-                              color: Colors.grey,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                             softWrap: true,
                             overflow: TextOverflow.ellipsis,
@@ -446,12 +446,12 @@ class _DownloadPageState extends State<DownloadPage> {
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color: Color.fromARGB(255, 243, 160, 34),
+                                color: Theme.of(context).colorScheme.primary,
                                 width: 2,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black12,
+                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12),
                                   blurRadius: 8,
                                   offset: Offset(0, 4),
                                 ),
@@ -465,7 +465,7 @@ class _DownloadPageState extends State<DownloadPage> {
                                   style: TextStyle(
                                     fontSize: 24,
                                     fontWeight: FontWeight.bold,
-                                    color: Color.fromARGB(255, 243, 160, 34),
+                                    color: Theme.of(context).colorScheme.primary,
                                   ),
                                 ),
                                 if (pgr.toStringAsFixed(0) == '100')
@@ -474,7 +474,7 @@ class _DownloadPageState extends State<DownloadPage> {
                                     style: TextStyle(
                                       fontSize: 16,
                                       fontStyle: FontStyle.italic,
-                                      color: Color.fromARGB(255, 243, 160, 34),
+                                      color: Theme.of(context).colorScheme.primary,
                                     ),
                                   ),
                               ],
@@ -488,7 +488,7 @@ class _DownloadPageState extends State<DownloadPage> {
                     child: Container(
                       padding: EdgeInsets.only(top: 10, bottom: 10),
                       decoration: BoxDecoration(
-                        color: Theme.of(context).cardTheme.color,
+                        color: Theme.of(context).colorScheme.surfaceContainerLow,
                         borderRadius: const BorderRadius.all(
                           Radius.circular(10),
                         ),
@@ -510,14 +510,14 @@ class _DownloadPageState extends State<DownloadPage> {
                 padding: WidgetStateProperty.all(const EdgeInsets.all(20)),
                 backgroundColor: WidgetStateProperty.all(
                   _btnDownloadActv
-                      ? Theme.of(context).appBarTheme.foregroundColor
+                      ? Theme.of(context).colorScheme.primary
                       : Theme.of(
                         context,
                       ).extension<CustomColors>()!.disabledBack,
                 ),
                 foregroundColor: WidgetStateProperty.all(
                   _btnDownloadActv
-                      ? Theme.of(context).cardTheme.color
+                      ? Theme.of(context).colorScheme.surfaceContainerLow
                       : Theme.of(
                         context,
                       ).extension<CustomColors>()!.disabledText,

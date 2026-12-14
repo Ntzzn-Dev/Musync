@@ -661,12 +661,12 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
                         child: Container(
                           padding: const EdgeInsets.all(16.0),
                           decoration: BoxDecoration(
-                            color: baseFundoDark,
+                            color: Theme.of(context).colorScheme.surface,
                             border: Border(
                               bottom: BorderSide(
                                 color:
                                     abaSelect == 0
-                                        ? Color.fromARGB(255, 243, 160, 34)
+                                        ? Theme.of(context).colorScheme.primary
                                         : Colors.transparent,
                                 width: 3,
                               ),
@@ -693,12 +693,12 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
                         child: Container(
                           padding: const EdgeInsets.all(16.0),
                           decoration: BoxDecoration(
-                            color: baseFundoDark,
+                            color: Theme.of(context).colorScheme.surface,
                             border: Border(
                               bottom: BorderSide(
                                 color:
                                     abaSelect == 1
-                                        ? Color.fromARGB(255, 243, 160, 34)
+                                        ? Theme.of(context).colorScheme.primary
                                         : Colors.transparent,
                                 width: 3,
                               ),
@@ -717,14 +717,14 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
                     ),
                     Container(
                       height: double.infinity,
-                      color: baseFundoDark,
+                      color: Theme.of(context).colorScheme.surface,
                       child: InkWell(
                         onTap: _toggleTop,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: Icon(
                             Icons.search,
-                            color: Color.fromARGB(255, 243, 160, 34),
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                         ),
                       ),

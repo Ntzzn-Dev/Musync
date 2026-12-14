@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:musync_and/themes.dart';
 
 Future<bool> showPopupChoiceDialog(
   BuildContext context, {
@@ -58,7 +57,7 @@ Future<bool> showPopupChoiceDialog(
                     child: ElevatedButton(
                       onPressed: () => Navigator.of(dialogContext).pop(true),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: baseAppColor,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),

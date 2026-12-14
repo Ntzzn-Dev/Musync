@@ -616,7 +616,7 @@ class _ListContentState extends ListContentState {
                     Container(
                       height: 30,
                       width: double.infinity,
-                      color: baseFundoDark,
+                      color: Theme.of(context).appBarTheme.backgroundColor,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       alignment: Alignment.centerLeft,
                       child: Text(

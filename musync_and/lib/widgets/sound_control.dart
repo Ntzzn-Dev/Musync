@@ -1,9 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:musync_and/services/audio_player.dart';
 import 'package:musync_and/services/ekosystem.dart';
 import 'package:musync_and/services/media_atual.dart';
-import 'package:musync_and/themes.dart';
 import 'package:volume_controller/volume_controller.dart';
 
 class SoundControl extends StatefulWidget {
@@ -100,7 +98,7 @@ class _SoundControlState extends State<SoundControl> {
                     alignment: Alignment.centerLeft,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: baseAppColor,
+                        color: Theme.of(context).colorScheme.primary,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       width: totalWidth * volume,

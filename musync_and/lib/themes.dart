@@ -1,140 +1,196 @@
 import 'package:flutter/material.dart';
 
-final baseElementDark = Color.fromARGB(255, 38, 38, 39);
-final baseFundoDark = Color.fromARGB(255, 23, 23, 24);
-final baseFundoDarkDark = Color.fromARGB(255, 8, 8, 10);
-final baseAppColor = Color.fromARGB(255, 243, 160, 34);
+// Cores compartilhadas: mesma função nos temas claro e escuro.
+final brandAccent = Color.fromARGB(255, 243, 160, 34);
+final brandInactiveTrackColor = Color.fromARGB(77, 243, 160, 34);
+final brandInteractionOverlay = Color.fromARGB(51, 243, 160, 34);
+final errorColor = Colors.red;
+final successColor = Colors.green;
+final sharedWhiteText = Colors.white;
+final sharedTransparent = Colors.transparent;
+final sharedInputHint = Colors.grey;
+final sharedToggleLabel = Colors.grey.shade300;
+final disabledText = Color.fromARGB(255, 179, 151, 109);
+
+// Cores usadas pelo tema claro.
+final lightSurface = Color.fromARGB(255, 242, 242, 242);
+final lightCardSurface = Color.fromARGB(255, 255, 255, 255);
+final lightPrimaryText = Color.fromARGB(255, 0, 0, 0);
+final lightOnBrandAccent = Color.fromARGB(255, 0, 0, 0);
+final lightSecondaryText = Color.fromARGB(255, 104, 104, 104);
+final lightInputLabel = Color.fromARGB(255, 73, 69, 79);
+final lightDisabledSurface = Color.fromARGB(255, 214, 214, 214);
+final lightInputFill = Color.fromARGB(128, 228, 228, 228);
+final lightInputBorder = Colors.grey.shade400;
+final lightShadowColor = Color.fromARGB(255, 0, 0, 0);
+
+// Cores usadas pelo tema escuro.
+final darkSurface = Color.fromARGB(255, 38, 38, 39);
+final darkCardSurface = Color.fromARGB(255, 31, 31, 33);
+final darkOverlaySurface = Color.fromARGB(255, 23, 23, 24);
+final darkShadowColor = Color.fromARGB(255, 8, 8, 10);
+final darkPrimaryText = Color.fromARGB(255, 214, 214, 214);
+final darkSecondaryText = Color.fromARGB(255, 160, 160, 160);
+final darkBodyPrimaryText = Color.fromARGB(255, 238, 238, 238);
+final darkBodySecondaryText = Color.fromARGB(255, 224, 224, 224);
+final darkOnBrandAccent = Color.fromARGB(255, 38, 38, 39);
+final darkInputLabel = Color.fromARGB(255, 242, 242, 242);
+final darkDisabledSurface = Color.fromARGB(255, 83, 83, 83);
+final darkInputFill = Color.fromARGB(128, 60, 60, 60);
+final darkInputBorder = Color.fromARGB(255, 38, 38, 39);
+
 ThemeData lighttheme() {
   return ThemeData(
+    fontFamily: "Default-Medium",
     useMaterial3: true,
-    primarySwatch: Colors.orange,
-    scaffoldBackgroundColor: Color.fromARGB(255, 242, 242, 242),
+    colorScheme: ColorScheme.light(
+      primary: brandAccent,
+      onPrimary: lightOnBrandAccent,
+      secondary: brandAccent,
+      surface: lightSurface,
+      onSurface: lightPrimaryText,
+      onSurfaceVariant: lightSecondaryText,
+      error: errorColor,
+      tertiary: successColor,
+    ),
+    scaffoldBackgroundColor: lightSurface,
     appBarTheme: AppBarTheme(
-      backgroundColor: Color.fromARGB(255, 237, 237, 237),
-      foregroundColor: baseAppColor,
-      surfaceTintColor: Color.fromARGB(255, 242, 242, 242),
+      backgroundColor: lightInputFill,
+      foregroundColor: brandAccent,
+      surfaceTintColor: lightInputFill,
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: baseFundoDark,
+      backgroundColor: darkOverlaySurface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      contentTextStyle: TextStyle(color: Colors.white, fontSize: 16),
+      contentTextStyle: TextStyle(
+        color: sharedWhiteText,
+        fontSize: 16,
+        fontFamily: "Default-Medium",
+      ),
       elevation: 10,
       behavior: SnackBarBehavior.fixed,
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: Color.fromARGB(255, 242, 242, 242),
-        foregroundColor: baseAppColor,
+        backgroundColor: lightSurface,
+        foregroundColor: brandAccent,
       ),
     ),
     cardTheme: CardThemeData(
-      color: Color.fromARGB(255, 255, 255, 255),
-      surfaceTintColor: Colors.transparent,
+      color: lightCardSurface,
+      surfaceTintColor: sharedTransparent,
     ),
-    listTileTheme: ListTileThemeData(textColor: Colors.black),
+    listTileTheme: ListTileThemeData(textColor: lightPrimaryText),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith<Color?>(
         (states) =>
-            states.contains(WidgetState.selected) ? baseAppColor : null,
+            states.contains(WidgetState.selected) ? brandAccent : null,
       ),
       trackColor: WidgetStateProperty.resolveWith<Color?>(
         (states) => states.contains(WidgetState.selected)
-            ? baseAppColor.withValues(alpha: 0.4)
+            ? brandAccent.withValues(alpha: 0.4)
             : null,
       ),
-      trackOutlineColor: WidgetStateProperty.all(baseAppColor),
+      trackOutlineColor: WidgetStateProperty.all(brandAccent),
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: Color.fromARGB(255, 242, 242, 242),
-      textStyle: TextStyle(color: baseAppColor, fontWeight: FontWeight.w600),
+      color: lightSurface,
+      textStyle: TextStyle(color: brandAccent, fontWeight: FontWeight.w600),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
     sliderTheme: SliderThemeData(
-      activeTrackColor: baseAppColor,
-      inactiveTrackColor: Color.fromARGB(77, 243, 160, 34),
+      activeTrackColor: brandAccent,
+      inactiveTrackColor: brandInactiveTrackColor,
       trackHeight: 4,
-      thumbColor: baseAppColor,
+      thumbColor: brandAccent,
       thumbShape: RoundSliderThumbShape(enabledThumbRadius: 12),
-      overlayColor: Color.fromARGB(51, 243, 160, 34),
+      overlayColor: brandInteractionOverlay,
       overlayShape: RoundSliderOverlayShape(overlayRadius: 24),
-      valueIndicatorColor: baseAppColor,
+      valueIndicatorColor: brandAccent,
       valueIndicatorTextStyle: TextStyle(
-        color: Colors.white,
+        color: sharedWhiteText,
         fontWeight: FontWeight.bold,
       ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: Color.fromARGB(255, 242, 242, 242),
+      backgroundColor: lightSurface,
+      titleTextStyle: ThemeData(
+        useMaterial3: true,
+      ).textTheme.titleLarge!.copyWith(color: lightPrimaryText),
     ),
     toggleButtonsTheme: ToggleButtonsThemeData(
-      borderColor: baseAppColor.withValues(alpha:0.5),
-      selectedBorderColor: baseAppColor,
+      borderColor: brandAccent.withValues(alpha:0.5),
+      selectedBorderColor: brandAccent,
       borderRadius: BorderRadius.circular(12),
       borderWidth: 2,
-      color: Colors.grey.shade300,
-      selectedColor: baseElementDark,
-      fillColor: baseAppColor,
-      hoverColor: baseAppColor.withValues(alpha:0.2),
+      color: sharedToggleLabel,
+      selectedColor: lightOnBrandAccent,
+      fillColor: brandAccent,
+      hoverColor: brandAccent.withValues(alpha:0.2),
     ),
     textTheme: ThemeData.dark().textTheme.apply(
-      bodyColor: Color.fromARGB(255, 0, 0, 0),
-      displayColor: Color.fromARGB(255, 0, 0, 0),
+      bodyColor: lightPrimaryText,
+      displayColor: lightPrimaryText,
     ),
     inputDecorationTheme: InputDecorationTheme(
-      labelStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+      labelStyle: TextStyle(
+        fontSize: 18,
+        color: lightInputLabel,
+        fontWeight: FontWeight.w900,
+      ),
       floatingLabelStyle: TextStyle(
-        color: baseAppColor,
+        color: brandAccent,
         fontSize: 20,
         fontWeight: FontWeight.w900,
       ),
-      hintStyle: TextStyle(color: Colors.grey),
-      outlineBorder: BorderSide(color: Colors.red),
+      hintStyle: TextStyle(color: sharedInputHint),
+      outlineBorder: BorderSide(color: errorColor),
 
       filled: true,
-      fillColor: Color.fromRGBO(228, 228, 228, 0.5),
+      fillColor: lightInputFill,
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade400, width: 1.5),
+        borderSide: BorderSide(color: lightInputBorder, width: 1.5),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: baseAppColor, width: 2.0),
+        borderSide: BorderSide(color: brandAccent, width: 2.0),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.red, width: 1.5),
+        borderSide: BorderSide(color: errorColor, width: 1.5),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.red, width: 2.0),
+        borderSide: BorderSide(color: errorColor, width: 2.0),
       ),
     ),
     dropdownMenuTheme: DropdownMenuThemeData(
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Color.fromRGBO(228, 228, 228, 0.5),
+        fillColor: lightInputFill,
         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade400, width: 1.5),
+          borderSide: BorderSide(color: lightInputBorder, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: baseAppColor, width: 2),
+          borderSide: BorderSide(color: brandAccent, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.red, width: 2),
+          borderSide: BorderSide(color: errorColor, width: 2),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.red, width: 2),
+          borderSide: BorderSide(color: errorColor, width: 2),
         ),
       ),
-      textStyle: TextStyle(color: Colors.black87, fontSize: 16),
+      textStyle: TextStyle(color: lightPrimaryText, fontSize: 16),
       menuStyle: MenuStyle(
         backgroundColor: WidgetStateProperty.all(
-          Color.fromARGB(255, 237, 237, 237),
+          lightSurface,
         ),
         shape: WidgetStateProperty.all(
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -143,25 +199,40 @@ ThemeData lighttheme() {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: baseAppColor,
-        side: BorderSide(color: baseAppColor, width: 2),
+        foregroundColor: brandAccent,
+        side: BorderSide(color: brandAccent, width: 2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     textSelectionTheme: TextSelectionThemeData(
-      selectionColor: baseAppColor.withAlpha(60),
-      cursorColor: Color.fromARGB(255, 0, 0, 0),
-      selectionHandleColor: baseAppColor,
+      selectionColor: brandAccent.withAlpha(60),
+      cursorColor: lightPrimaryText,
+      selectionHandleColor: brandAccent,
     ),
-    focusColor: baseAppColor,
-    highlightColor: baseAppColor,
+    menuTheme: MenuThemeData(
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(
+          lightSurface,
+        ),
+        surfaceTintColor: WidgetStatePropertyAll(
+          sharedTransparent,
+        ),
+        shadowColor: WidgetStatePropertyAll(lightShadowColor),
+        elevation: WidgetStatePropertyAll(3),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        ),
+      ),
+    ),
+    focusColor: brandAccent,
+    highlightColor: brandAccent,
     extensions: <ThemeExtension<dynamic>>[
       CustomColors(
-        textForce: Color.fromARGB(255, 0, 0, 0),
-        subtextForce: Color.fromARGB(255, 104, 104, 104),
-        disabledText: Color.fromARGB(255, 179, 151, 109),
-        disabledBack: Color.fromARGB(255, 214, 214, 214),
-        backgroundForce: Color.fromARGB(255, 242, 242, 242),
+        textForce: lightPrimaryText,
+        subtextForce: lightSecondaryText,
+        disabledText: disabledText,
+        disabledBack: lightDisabledSurface,
+        backgroundForce: lightSurface,
       ),
     ],
   );
@@ -171,18 +242,27 @@ ThemeData darktheme() {
   return ThemeData(
     fontFamily: "Default-Medium",
     useMaterial3: true,
-    primarySwatch: Colors.orange,
-    scaffoldBackgroundColor: baseElementDark,
+    colorScheme: ColorScheme.dark(
+      primary: brandAccent,
+      onPrimary: darkOnBrandAccent,
+      secondary: brandAccent,
+      surface: darkSurface,
+      onSurface: darkPrimaryText,
+      onSurfaceVariant: darkSecondaryText,
+      error: errorColor,
+      tertiary: successColor,
+    ),
+    scaffoldBackgroundColor: darkSurface,
     appBarTheme: AppBarTheme(
-      backgroundColor: baseFundoDark,
-      foregroundColor: baseAppColor,
-      surfaceTintColor: baseFundoDark,
+      backgroundColor: darkOverlaySurface,
+      foregroundColor: brandAccent,
+      surfaceTintColor: darkOverlaySurface,
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: baseFundoDark,
+      backgroundColor: darkOverlaySurface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       contentTextStyle: TextStyle(
-        color: Colors.white,
+        color: sharedWhiteText,
         fontSize: 16,
         fontFamily: "Default-Thin",
       ),
@@ -191,125 +271,127 @@ ThemeData darktheme() {
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: baseElementDark,
-        foregroundColor: baseAppColor,
+        backgroundColor: darkSurface,
+        foregroundColor: brandAccent,
       ),
     ),
     cardTheme: CardThemeData(
-      color: Color.fromARGB(255, 36, 36, 36),
-      surfaceTintColor: Colors.transparent,
+      color: darkCardSurface,
+      surfaceTintColor: sharedTransparent,
     ),
     listTileTheme: ListTileThemeData(
-      textColor: Color.fromARGB(255, 214, 214, 214),
+      textColor: darkPrimaryText,
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith<Color?>(
         (states) =>
-            states.contains(WidgetState.selected) ? baseAppColor : null,
+            states.contains(WidgetState.selected) ? brandAccent : null,
       ),
       trackColor: WidgetStateProperty.resolveWith<Color?>(
         (states) => states.contains(WidgetState.selected)
-            ? baseAppColor.withValues(alpha: 0.4)
-            : baseElementDark,
+            ? brandAccent.withValues(alpha: 0.4)
+            : darkSurface,
       ),
-      trackOutlineColor: WidgetStateProperty.all(baseAppColor),
+      trackOutlineColor: WidgetStateProperty.all(brandAccent),
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: baseFundoDark,
-      textStyle: TextStyle(color: baseAppColor, fontWeight: FontWeight.w600),
+      color: darkOverlaySurface,
+      textStyle: TextStyle(color: brandAccent, fontWeight: FontWeight.w600),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
     sliderTheme: SliderThemeData(
-      activeTrackColor: baseAppColor,
-      inactiveTrackColor: Color.fromARGB(77, 243, 160, 34),
+      activeTrackColor: brandAccent,
+      inactiveTrackColor: brandInactiveTrackColor,
       trackHeight: 4,
-      thumbColor: baseAppColor,
+      thumbColor: brandAccent,
       thumbShape: RoundSliderThumbShape(enabledThumbRadius: 12),
-      overlayColor: Color.fromARGB(51, 243, 160, 34),
+      overlayColor: brandInteractionOverlay,
       overlayShape: RoundSliderOverlayShape(overlayRadius: 24),
-      valueIndicatorColor: baseAppColor,
+      valueIndicatorColor: brandAccent,
       valueIndicatorTextStyle: TextStyle(
-        color: baseElementDark,
+        color: darkOnBrandAccent,
         fontWeight: FontWeight.bold,
       ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: baseElementDark,
-      titleTextStyle: TextStyle(color: Colors.white),
+      backgroundColor: darkSurface,
+      titleTextStyle: ThemeData(
+        useMaterial3: true,
+      ).textTheme.titleLarge!.copyWith(color: sharedWhiteText),
     ),
     toggleButtonsTheme: ToggleButtonsThemeData(
-      borderColor: baseAppColor.withValues(alpha: 0.5),
-      selectedBorderColor: baseAppColor,
+      borderColor: brandAccent.withValues(alpha: 0.5),
+      selectedBorderColor: brandAccent,
       borderRadius: BorderRadius.circular(12),
       borderWidth: 2,
-      color: Colors.grey.shade300,
-      selectedColor: baseElementDark,
-      fillColor: baseAppColor,
-      hoverColor: baseAppColor.withValues(alpha:0.2),
+      color: sharedToggleLabel,
+      selectedColor: darkOnBrandAccent,
+      fillColor: brandAccent,
+      hoverColor: brandAccent.withValues(alpha:0.2),
     ),
     textTheme: TextTheme(
-      titleMedium: TextStyle(color: Colors.white),
-      bodyLarge: TextStyle(color: Colors.grey.shade200),
-      bodyMedium: TextStyle(color: Colors.grey.shade300),
+      titleMedium: TextStyle(color: sharedWhiteText),
+      bodyLarge: TextStyle(color: darkBodyPrimaryText),
+      bodyMedium: TextStyle(color: darkBodySecondaryText),
     ),
     inputDecorationTheme: InputDecorationTheme(
       labelStyle: TextStyle(
         fontSize: 18,
-        color: Color.fromARGB(255, 242, 242, 242),
+        color: darkInputLabel,
         fontWeight: FontWeight.w900,
       ),
       floatingLabelStyle: TextStyle(
-        color: baseAppColor,
+        color: brandAccent,
         fontSize: 20,
         fontWeight: FontWeight.w900,
       ),
-      hintStyle: TextStyle(color: Colors.grey),
-      outlineBorder: BorderSide(color: Colors.red),
+      hintStyle: TextStyle(color: sharedInputHint),
+      outlineBorder: BorderSide(color: errorColor),
 
       filled: true,
-      fillColor: Color.fromRGBO(60, 60, 60, 0.5),
+      fillColor: darkInputFill,
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: baseElementDark, width: 1.5),
+        borderSide: BorderSide(color: darkInputBorder, width: 1.5),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: baseAppColor, width: 2.0),
+        borderSide: BorderSide(color: brandAccent, width: 2.0),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.red, width: 1.5),
+        borderSide: BorderSide(color: errorColor, width: 1.5),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.red, width: 2.0),
+        borderSide: BorderSide(color: errorColor, width: 2.0),
       ),
     ),
     dropdownMenuTheme: DropdownMenuThemeData(
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Color.fromRGBO(60, 60, 60, 0.5),
+        fillColor: darkInputFill,
         contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: baseElementDark, width: 1.5),
+          borderSide: BorderSide(color: darkInputBorder, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: baseAppColor, width: 2),
+          borderSide: BorderSide(color: brandAccent, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.red, width: 2),
+          borderSide: BorderSide(color: errorColor, width: 2),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.red, width: 2),
+          borderSide: BorderSide(color: errorColor, width: 2),
         ),
       ),
-      textStyle: TextStyle(color: Colors.black87, fontSize: 16),
+      textStyle: TextStyle(color: darkPrimaryText, fontSize: 16),
       menuStyle: MenuStyle(
-        backgroundColor: WidgetStateProperty.all(baseFundoDark),
+        backgroundColor: WidgetStateProperty.all(darkOverlaySurface),
         shape: WidgetStateProperty.all(
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
@@ -317,36 +399,36 @@ ThemeData darktheme() {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: baseAppColor,
-        side: BorderSide(color: baseAppColor, width: 2),
+        foregroundColor: brandAccent,
+        side: BorderSide(color: brandAccent, width: 2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     textSelectionTheme: TextSelectionThemeData(
-      selectionColor: baseAppColor.withAlpha(60),
-      cursorColor: Color.fromARGB(255, 0, 0, 0),
-      selectionHandleColor: baseAppColor,
+      selectionColor: brandAccent.withAlpha(60),
+      cursorColor: darkPrimaryText,
+      selectionHandleColor: brandAccent,
     ),
     menuTheme: MenuThemeData(
       style: MenuStyle(
-        backgroundColor: WidgetStatePropertyAll(baseFundoDark),
-        surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
-        shadowColor: WidgetStatePropertyAll(baseFundoDarkDark),
+        backgroundColor: WidgetStatePropertyAll(darkOverlaySurface),
+        surfaceTintColor: WidgetStatePropertyAll(sharedTransparent),
+        shadowColor: WidgetStatePropertyAll(darkShadowColor),
         elevation: WidgetStatePropertyAll(8),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
     ),
-    focusColor: baseAppColor,
-    highlightColor: baseAppColor,
+    focusColor: brandAccent,
+    highlightColor: brandAccent,
     extensions: <ThemeExtension<dynamic>>[
       CustomColors(
-        textForce: Color.fromARGB(255, 214, 214, 214),
-        subtextForce: Color.fromARGB(255, 160, 160, 160),
-        disabledText: Color.fromARGB(255, 179, 151, 109),
-        disabledBack: Color.fromARGB(255, 83, 83, 83),
-        backgroundForce: baseElementDark,
+        textForce: darkPrimaryText,
+        subtextForce: darkSecondaryText,
+        disabledText: disabledText,
+        disabledBack: darkDisabledSurface,
+        backgroundForce: darkSurface,
       ),
     ],
   );

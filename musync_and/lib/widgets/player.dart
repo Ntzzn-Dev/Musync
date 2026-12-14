@@ -5,7 +5,6 @@ import 'package:musync_and/helpers/enum_helpers.dart';
 import 'package:musync_and/services/audio_player.dart';
 import 'package:musync_and/services/ekosystem.dart';
 import 'package:musync_and/services/media_atual.dart';
-import 'package:musync_and/themes.dart';
 import 'package:musync_and/widgets/sound_control.dart';
 
 class Player extends StatefulWidget {
@@ -113,7 +112,7 @@ class _PlayerState extends State<Player> {
                 }
                 return Padding(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
+                    horizontal: 8,
                     vertical: 0,
                   ),
                   child: Column(
@@ -174,7 +173,7 @@ class _PlayerState extends State<Player> {
                                     'CONECTADO AO DESKTOP',
                                     style: TextStyle(
                                       fontFamily: 'Default-Thin',
-                                      color: baseAppColor,
+                                      color: Theme.of(context).colorScheme.primary,
                                     ),
                                   ),
                                   Text(

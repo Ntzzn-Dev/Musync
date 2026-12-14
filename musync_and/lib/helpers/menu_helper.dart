@@ -19,7 +19,7 @@ List<Widget> reorderMenu({
 }) {
   ButtonStyle? styleFor(ModeOrderEnum mode) {
     return modeAtual == mode
-        ? ButtonStyle(backgroundColor: WidgetStatePropertyAll(baseAppColor))
+        ? ButtonStyle(backgroundColor: WidgetStatePropertyAll(Theme.of(context).colorScheme.primary,))
         : null;
   }
 
@@ -129,7 +129,7 @@ Future<Playlists?> selectPlaylistMenu(
                         final playlist = playlists[index];
                         return Container(
                           color:
-                              plAtual.id == playlist.id ? baseAppColor : null,
+                              plAtual.id == playlist.id ?  Theme.of(context).colorScheme.primary : null,
                           child: InkWell(
                             borderRadius: BorderRadius.circular(8),
                             onTap: () async {
@@ -354,7 +354,7 @@ Widget searchMenu(
             IconButton(
               onPressed: onScrollToCurrent,
               icon: const Icon(Icons.my_location),
-              color: baseAppColor,
+              color: Theme.of(context).colorScheme.primary,
               visualDensity: VisualDensity.compact,
             ),
           Expanded(

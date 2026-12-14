@@ -266,7 +266,6 @@ String formatDuration(Duration d, bool h) {
 
 Widget titleText(String text, double fontsize) {
   return Letreiro(
-    key: ValueKey(text),
     texto: text,
     blankSpace: 90,
     fullTime: 12,

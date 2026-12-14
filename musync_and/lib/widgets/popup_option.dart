@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:musync_and/themes.dart';
 import 'package:musync_and/widgets/letreiro.dart';
 
 class OptionAction {
@@ -115,7 +114,7 @@ Future<void> showPopupOptions(
                                   decoration: BoxDecoration(
                                     color:
                                         isActive(action.label)
-                                            ? baseAppColor
+                                            ? Theme.of(context).colorScheme.primary
                                             : null,
                                     borderRadius: BorderRadius.circular(12),
                                   ),

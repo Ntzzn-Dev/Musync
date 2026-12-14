@@ -115,13 +115,13 @@ class _SettingsPageState extends State<SettingsPage> {
                 Text(
                   'SISTEMA',
                   style: TextStyle(
-                    color: Theme.of(context).appBarTheme.foregroundColor,
+                    color: Theme.of(context).colorScheme.primary,
                     fontSize: 20,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
                 Card(
-                  color: Theme.of(context).cardTheme.color,
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
                   surfaceTintColor: Colors.transparent,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -129,12 +129,12 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: ListTile(
                     leading: Icon(
                       Icons.system_update,
-                      color: Theme.of(context).appBarTheme.foregroundColor,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     title: Text(
                       'Atualização do Musync',
                       style: TextStyle(
-                        color: Theme.of(context).appBarTheme.foregroundColor,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                     subtitle: Text(
@@ -145,7 +145,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
                 Card(
-                  color: Theme.of(context).cardTheme.color,
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
                   surfaceTintColor: Colors.transparent,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -183,7 +183,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       return ListTile(
                         leading: Icon(
                           Icons.info_outline_rounded,
-                          color: Theme.of(context).appBarTheme.foregroundColor,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                         title: Text(
                           title,
@@ -199,7 +199,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
                 Card(
-                  color: Theme.of(context).cardTheme.color,
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
                   surfaceTintColor: Colors.transparent,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -207,7 +207,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: SwitchListTile(
                     secondary: Icon(
                       Icons.update_rounded,
-                      color: Theme.of(context).appBarTheme.foregroundColor,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     title: Text('Verificar atualizações ao iniciar'),
                     value: _checkUpdatesOnLaunch,
@@ -218,7 +218,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 Text(
                   'PREDEFINIÇÕES',
                   style: TextStyle(
-                    color: Theme.of(context).appBarTheme.foregroundColor,
+                    color: Theme.of(context).colorScheme.primary,
                     fontSize: 20,
                     fontWeight: FontWeight.w900,
                   ),
@@ -261,7 +261,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 Text(
                   'PASTAS OCULTAS',
                   style: TextStyle(
-                    color: Theme.of(context).appBarTheme.foregroundColor,
+                    color: Theme.of(context).colorScheme.primary,
                     fontSize: 20,
                     fontWeight: FontWeight.w900,
                   ),
@@ -269,7 +269,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 20),
                 if (_hiddenFolders.isEmpty)
                   Card(
-                    color: Theme.of(context).cardTheme.color,
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
                     surfaceTintColor: Colors.transparent,
                     child: const ListTile(
                       title: Text('Nenhuma pasta oculta'),
@@ -280,7 +280,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     children: _hiddenFolders.map((folder) {
                       return Container(
                         decoration: BoxDecoration(
-                          color: Theme.of(context).cardTheme.color,
+                          color: Theme.of(context).colorScheme.surfaceContainerLow,
                           borderRadius: const BorderRadius.all(
                             Radius.circular(20),
                           ),
@@ -307,7 +307,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 12),
                 Container(
                   decoration: BoxDecoration(
-                    color: Theme.of(context).cardTheme.color,
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
                     borderRadius: const BorderRadius.all(
                       Radius.circular(20),
                     ),
@@ -344,7 +344,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 12),
                 Container(
                   decoration: BoxDecoration(
-                    color: Theme.of(context).cardTheme.color,
+                    color: Theme.of(context).colorScheme.surfaceContainerLow,
                     borderRadius: const BorderRadius.all(
                       Radius.circular(20),
                     ),
@@ -383,7 +383,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Color.fromRGBO(60, 60, 60, 0.5),
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
@@ -392,7 +392,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       Text(
                         "Modos de energia",
                         style: TextStyle(
-                          color: baseAppColor,
+                          color: Theme.of(context).colorScheme.primary,
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
@@ -418,8 +418,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                         style: TextStyle(
                                           color:
                                               value[0]
-                                                  ? baseAppColor
-                                                  : Colors.white,
+                                                  ? Theme.of(context).colorScheme.primary
+                                                  : Theme.of(context).colorScheme.onSurface,
                                           fontSize: 16,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -429,8 +429,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                         style: TextStyle(
                                           color:
                                               value[1]
-                                                  ? baseAppColor
-                                                  : Colors.white,
+                                                  ? Theme.of(context).colorScheme.primary
+                                                  : Theme.of(context).colorScheme.onSurface,
                                           fontSize: 16,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -440,8 +440,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                         style: TextStyle(
                                           color:
                                               value[2]
-                                                  ? baseAppColor
-                                                  : Colors.white,
+                                                  ? Theme.of(context).colorScheme.primary
+                                                  : Theme.of(context).colorScheme.onSurface,
                                           fontSize: 16,
                                           fontWeight: FontWeight.w600,
                                         ),
@@ -453,64 +453,63 @@ class _SettingsPageState extends State<SettingsPage> {
                             ),
                             Column(
                               children: [
-                                ToggleButtons(
-                                  direction: Axis.vertical,
-                                  isSelected: modeBattery.value,
-                                  onPressed: (index) {
-                                    modeBattery.value = List.generate(
-                                      3,
-                                      (i) => i == index,
-                                    );
-                                    switch (index) {
-                                      case 0:
+                                ValueListenableBuilder<List<bool>>(
+                                  valueListenable: modeBattery,
+                                  builder: (context, selectedModes, child) {
+                                    return ToggleButtons(
+                                      direction: Axis.vertical,
+                                      isSelected: selectedModes,
+                                      onPressed: (index) {
+                                        modeBattery.value = List.generate(
+                                          3,
+                                          (i) => i == index,
+                                        );
+                                        switch (index) {
+                                          case 0:
+                                            showPopupInfo(
+                                              context,
+                                              title: 'Modo Economia!',
+                                              message:
+                                                  'O aplicativo não roda em segundo plano, então caso fique um tempo sem usar, o proprio android vai matar o processo.',
+                                              icon: Icons.battery_saver_outlined,
+                                              iconBackground: Theme.of(context).colorScheme.tertiary,
+                                            );
+                                            break;
+                                          case 1:
+                                            showPopupInfo(
+                                              context,
+                                              title: 'Modo Balanceado!',
+                                              message:
+                                                  'O aplicativo fica rodando em segundo plano até 1 hora sem uso, depois disso ele permite que o android mate o processo a qualquer momento.',
+                                              icon: Icons.battery_full_outlined,
+                                            );
+                                            break;
+                                          case 2:
+                                            showPopupInfo(
+                                              context,
+                                              title: 'Modo Performance!',
+                                              message:
+                                                  'O aplicativo roda em segundo plano até que seja manualmente fechado pelo usuário, podendo consumir mais bateria.',
+                                              icon: Icons.battery_charging_full_outlined,
+                                              iconBackground: Theme.of(context).colorScheme.error,
+                                            );
+                                            break;
+                                        }
                                         showPopupInfo(
                                           context,
-                                          title: 'Modo Economia!',
+                                          title: 'Aviso!',
                                           message:
-                                              'O aplicativo não roda em segundo plano, então caso fique um tempo sem usar, o proprio android vai matar o processo.',
-                                          icon:
-                                              Icons
-                                                  .battery_charging_full_outlined,
-                                          iconBackground: Colors.green,
+                                              'É recomendado salvar e reiniciar o aplicativo para que o modo funcione corretamente.',
+                                          icon: Icons.info_outline,
                                         );
-                                        break;
-                                      case 1:
-                                        showPopupInfo(
-                                          context,
-                                          title: 'Modo Balanceado!',
-                                          message:
-                                              'O aplicativo fica rodando em segundo plano até 1 hora sem uso, depois disso ele permite que o android mate o processo a qualquer momento.',
-                                          icon: Icons.battery_full_outlined,
-                                        );
-                                        break;
-                                      case 2:
-                                        showPopupInfo(
-                                          context,
-                                          title: 'Modo Performance!',
-                                          message:
-                                              'O aplicativo roda em segundo plano até que seja manualmente fechado pelo usuário, podendo consumir mais bateria.',
-                                          icon:
-                                              Icons
-                                                  .battery_unknown_outlined,
-                                          iconBackground: Colors.red,
-                                        );
-                                        break;
-                                    }
-                                    showPopupInfo(
-                                      context,
-                                      title: 'Aviso!',
-                                      message:
-                                          'É recomendado salvar e reiniciar o aplicativo para que o modo funcione corretamente.',
-                                      icon: Icons.info_outline,
+                                      },
+                                      children: const [
+                                        Icon(Icons.battery_saver_outlined),
+                                        Icon(Icons.battery_full_outlined),
+                                        Icon(Icons.battery_charging_full_outlined),
+                                      ],
                                     );
                                   },
-                                  children: const [
-                                    Icon(
-                                      Icons.battery_charging_full_outlined,
-                                    ),
-                                    Icon(Icons.battery_full_outlined),
-                                    Icon(Icons.battery_unknown_outlined),
-                                  ],
                                 ),
                               ],
                             ),
@@ -533,9 +532,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 children: [
                   ElevatedButton(
                     onPressed: carregarPreferencias,
-                    child: const Text(
+                    child: Text(
                       'Reverter',
-                      style: TextStyle(color: Colors.red),
+                      style: TextStyle(color: Theme.of(context).colorScheme.error),
                     ),
                   ),
                   ElevatedButton(

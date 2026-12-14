@@ -30,12 +30,12 @@ class MaintenancePage extends StatelessWidget {
                   vertical: 28,
                 ),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).cardTheme.color,
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: baseAppColor.withValues(alpha: 0.2)),
+                  border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2)),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha:0.05),
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha:0.05),
                       blurRadius: 16,
                       offset: const Offset(0, 6),
                     ),
@@ -48,12 +48,12 @@ class MaintenancePage extends StatelessWidget {
                       width: 64,
                       height: 64,
                       decoration: BoxDecoration(
-                        color: baseAppColor.withValues(alpha:0.12),
+                        color: Theme.of(context).colorScheme.primary.withValues(alpha:0.12),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.handyman_rounded,
-                        color: baseAppColor,
+                        color: Theme.of(context).colorScheme.primary,
                         size: 30,
                       ),
                     ),

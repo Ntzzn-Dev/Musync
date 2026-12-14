@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:musync_and/themes.dart';
 
 void showPopupInfo(
   BuildContext context, {
   required String title,
   required String message,
   required IconData icon,
-  Color iconBackground = const Color.fromARGB(255, 243, 160, 34),
+  Color? iconBackground,
 }) {
   showDialog(
     context: context,
     barrierDismissible: true,
-    builder: (context) {
+    builder: (dialogContext) {
+      final colors = Theme.of(dialogContext).colorScheme;
       return Dialog(
-        backgroundColor: Colors.grey.shade900,
+        backgroundColor: Theme.of(dialogContext).dialogTheme.backgroundColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
         child: Stack(
@@ -28,25 +28,29 @@ void showPopupInfo(
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: Theme.of(dialogContext).textTheme.titleLarge?.copyWith(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: colors.onSurface,
                     ),
                   ),
                   const SizedBox(height: 16),
                   Text(
                     message,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 16, color: Colors.white70),
+                    style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
+                      fontSize: 16,
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 24),
                   ElevatedButton(
                     onPressed: () {
-                      Navigator.of(context).pop();
+                      Navigator.of(dialogContext).pop();
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: baseAppColor,
+                      backgroundColor: colors.primary,
+                      foregroundColor: colors.onPrimary,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -55,12 +59,12 @@ void showPopupInfo(
                         vertical: 12,
                       ),
                     ),
-                    child: const Text(
+                    child: Text(
                       'OK',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: colors.onPrimary,
                       ),
                     ),
                   ),
@@ -71,8 +75,8 @@ void showPopupInfo(
               top: -30,
               child: CircleAvatar(
                 radius: 30,
-                backgroundColor: iconBackground,
-                child: Icon(icon, size: 30, color: Colors.white),
+                backgroundColor: iconBackground ?? colors.primary,
+                child: Icon(icon, size: 30, color: colors.onInverseSurface),
               ),
             ),
           ],

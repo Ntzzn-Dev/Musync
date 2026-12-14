@@ -1,13 +1,12 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:musync_and/helpers/control_helper.dart';
+import 'package:musync_and/widgets/control_actions.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:musync_and/helpers/database_helper.dart';
 import 'package:musync_and/helpers/enum_helpers.dart';
 import 'package:musync_and/helpers/menu_helper.dart';
 import 'package:musync_and/services/ekosystem.dart';
-import 'package:musync_and/themes.dart';
 import 'package:musync_and/widgets/sound_control.dart';
 
 class ControlPage extends StatefulWidget {
@@ -82,8 +81,8 @@ class _ControlPageState extends State<ControlPage> {
                 },
                 2 / 2,
                 1,
-                backgroundColor: isActive ? baseAppColor : null,
-                foregroundColor: isActive ? baseElementDark : null,
+                backgroundColor: isActive ? Theme.of(context).colorScheme.primary : null,
+                foregroundColor: isActive ? Theme.of(context).colorScheme.onPrimary : null,
               );
             },
           ),
@@ -128,8 +127,8 @@ class _ControlPageState extends State<ControlPage> {
                   },
                   2 / 2,
                   1,
-                  backgroundColor: isSelected ? baseAppColor : baseElementDark,
-                  foregroundColor: isSelected ? baseElementDark : baseAppColor,
+                  backgroundColor: isSelected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.surfaceContainerHighest,
+                  foregroundColor: isSelected ? Theme.of(context).colorScheme.surfaceContainerHighest : Theme.of(context).colorScheme.primary,
                 );
               },
             );
@@ -188,7 +187,7 @@ class _ControlPageState extends State<ControlPage> {
     return Scaffold(
       body: Container(
         padding: EdgeInsets.only(top: MediaQuery.of(context).padding.top),
-        color: baseFundoDarkDark,
+        color: Theme.of(context).colorScheme.surface,
         child: Stack(
           children: [
             Column(
@@ -300,7 +299,7 @@ class _ControlPageState extends State<ControlPage> {
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
                                         fontFamily: "Digital",
-                                        color: baseAppColor,
+                                        color: Theme.of(context).colorScheme.primary,
                                       ),
                                     ),
                                   ),
@@ -348,13 +347,8 @@ class _ControlPageState extends State<ControlPage> {
                                                   height: 40,
                                                   alignment: Alignment.center,
                                                   decoration:
-                                                      const BoxDecoration(
-                                                        color: Color.fromARGB(
-                                                          255,
-                                                          56,
-                                                          45,
-                                                          21,
-                                                        ),
+                                                      BoxDecoration(
+                                                        color: Theme.of(context).colorScheme.primaryContainer,
                                                         shape: BoxShape.circle,
                                                       ),
                                                   child: Padding(
@@ -372,7 +366,7 @@ class _ControlPageState extends State<ControlPage> {
                                                           fontSize: 15,
                                                           fontWeight:
                                                               FontWeight.bold,
-                                                          color: baseAppColor,
+                                                          color: Theme.of(context).colorScheme.primary,
                                                         ),
                                                       ),
                                                     ),
@@ -384,14 +378,14 @@ class _ControlPageState extends State<ControlPage> {
                                                 height: 32,
                                                 alignment: Alignment.center,
                                                 decoration: BoxDecoration(
-                                                  color: baseAppColor,
+                                                  color: Theme.of(context).colorScheme.primary,
                                                   shape: BoxShape.circle,
                                                 ),
                                                 child: Text(
                                                   '${mscAudPl.currentIndex.value + 1}',
                                                   style: TextStyle(
                                                     fontWeight: FontWeight.bold,
-                                                    color: Colors.black,
+                                                    color: Theme.of(context).colorScheme.onSurface,
                                                   ),
                                                 ),
                                               ),

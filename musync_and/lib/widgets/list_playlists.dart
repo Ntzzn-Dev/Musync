@@ -369,7 +369,7 @@ class _ListPlaylistState extends State<ListPlaylist> {
   }) {
     return ListTile(
       contentPadding: const EdgeInsets.only(left: 16, right: 8),
-      tileColor: isMain ? baseAppColor : Colors.transparent,
+      tileColor: isMain ?  Theme.of(context).colorScheme.primary : Colors.transparent,
       title: Text(
         title,
         style: TextStyle(
@@ -407,13 +407,13 @@ class _ListPlaylistState extends State<ListPlaylist> {
     return Container(
       height: 30,
       width: double.infinity,
-      color: baseFundoDark,
+      color: Theme.of(context).appBarTheme.backgroundColor,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       alignment: Alignment.centerLeft,
       child: Text(
         tabName,
         style: TextStyle(
-          color: baseAppColor,
+          color: Theme.of(context).colorScheme.primary,
           fontSize: 13,
           fontWeight: FontWeight.w800,
         ),

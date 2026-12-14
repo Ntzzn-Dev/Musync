@@ -7,7 +7,6 @@ import 'package:just_audio/just_audio.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:musync_and/helpers/menu_helper.dart';
 import 'package:musync_and/services/playlists.dart';
-import 'package:musync_and/themes.dart';
 
 class SwipePage extends StatefulWidget {
   final List<MediaItem> songsToPlaylist;
@@ -177,11 +176,13 @@ class _SwipePageState extends State<SwipePage>
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
               decoration: BoxDecoration(
-                color: baseElementDark,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black26,
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.26),
                     blurRadius: 6,
                     offset: Offset(0, 3),
                   ),
@@ -193,12 +194,12 @@ class _SwipePageState extends State<SwipePage>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           "Playlist atual:",
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w400,
-                            color: Colors.white70,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -207,7 +208,7 @@ class _SwipePageState extends State<SwipePage>
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: baseAppColor,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -218,9 +219,9 @@ class _SwipePageState extends State<SwipePage>
                   IconButton(
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.search_outlined,
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                     onPressed: () async {
                       final pl = await selectPlaylistMenu(
@@ -249,11 +250,14 @@ class _SwipePageState extends State<SwipePage>
               children: [
                 FloatingActionButton(
                   heroTag: '${songs.first.id}-deny',
-                  backgroundColor: baseFundoDark,
+                  backgroundColor: Theme.of(context).colorScheme.surface,
                   onPressed: () {
                     animateCard(screenSize.width, false, songs.first);
                   },
-                  child: const Icon(Icons.close, color: Colors.redAccent),
+                  child: Icon(
+                    Icons.close,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
                 ),
 
                 StreamBuilder<PlayerState>(
@@ -267,7 +271,7 @@ class _SwipePageState extends State<SwipePage>
 
                     return FloatingActionButton(
                       heroTag: '${songs.first.id}-play',
-                      backgroundColor: baseFundoDark,
+                      backgroundColor: Theme.of(context).colorScheme.surface,
                       onPressed: () {
                         if (isPlaying) {
                           audSwipe.pause();
@@ -279,7 +283,7 @@ class _SwipePageState extends State<SwipePage>
                         (isPlaying && !isCompleted)
                             ? Icons.pause_outlined
                             : Icons.play_arrow_outlined,
-                        color: baseAppColor,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     );
                   },
@@ -287,11 +291,14 @@ class _SwipePageState extends State<SwipePage>
 
                 FloatingActionButton(
                   heroTag: '${songs.first.id}-accept',
-                  backgroundColor: baseFundoDark,
+                  backgroundColor: Theme.of(context).colorScheme.surface,
                   onPressed: () {
                     animateCard(screenSize.width, true, songs.first);
                   },
-                  child: const Icon(Icons.check, color: Colors.greenAccent),
+                  child: Icon(
+                    Icons.check,
+                    color: Theme.of(context).colorScheme.tertiary,
+                  ),
                 ),
               ],
             ),
@@ -307,7 +314,7 @@ class _SwipePageState extends State<SwipePage>
     return Container(
       width: double.infinity,
       height: double.infinity,
-      color: baseFundoDarkDark,
+      color: Theme.of(context).colorScheme.surface,
       child: SafeArea(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -323,10 +330,10 @@ class _SwipePageState extends State<SwipePage>
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),
@@ -335,7 +342,10 @@ class _SwipePageState extends State<SwipePage>
 
             Text(
               msc.artist ?? "Artista desconhecido",
-              style: TextStyle(fontSize: 18, color: Colors.grey.shade400),
+              style: TextStyle(
+                fontSize: 18,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
 
             const SizedBox(height: 12),
@@ -345,7 +355,7 @@ class _SwipePageState extends State<SwipePage>
                 formatDuration(msc.duration!, false),
                 style: TextStyle(
                   fontSize: 16,
-                  color: Colors.grey.shade500,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontFamily: 'Default-Thin',
                 ),
               ),
@@ -365,8 +375,12 @@ class _SwipePageState extends State<SwipePage>
       return Container(
         width: imageWidth,
         height: imageWidth,
-        color: Colors.grey.shade800,
-        child: const Icon(Icons.music_note, size: 100, color: Colors.white70),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        child: Icon(
+          Icons.music_note,
+          size: 100,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
       );
     }
 
