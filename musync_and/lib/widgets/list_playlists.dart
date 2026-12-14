@@ -1,5 +1,7 @@
 import 'dart:developer';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:musync_and/dtos/folder_dto.dart';
 import 'package:musync_and/helpers/menu_helper.dart';
 import 'package:musync_and/helpers/database_helper.dart';
 import 'package:musync_and/helpers/preferences_helper.dart';
@@ -40,11 +42,11 @@ class ListPlaylist extends StatefulWidget {
 class _ListPlaylistState extends State<ListPlaylist> {
   List<Playlists> plsBase = [];
   List<String> artsBase = [];
-  List<String> foldsBase = [];
+  List<FolderDto> foldsBase = [];
 
   List<Playlists> pls = [];
   List<String> arts = [];
-  List<String> folds = [];
+  List<FolderDto> folds = [];
 
   String mainPlaylist = '';
 
@@ -96,7 +98,7 @@ class _ListPlaylistState extends State<ListPlaylist> {
     final allSongs = mscAudPl.actlist.songsAll;
 
     List<List<String>> artists = [];
-    List<String> folders = ['/Todas'];
+    final foldersByName = <String, Set<String>>{};
 
     for (var song in allSongs) {
       final artistList =
@@ -111,8 +113,12 @@ class _ListPlaylistState extends State<ListPlaylist> {
       final rawPath = "${song.extras?['path'] ?? ""}";
 
       final folderList = FolderVisibility.getFolderName(rawPath);
-      if (!folders.contains(folderList)) {
-        folders.add(folderList);
+      final pathsForFolder = foldersByName.putIfAbsent(
+        folderList,
+        () => <String>{},
+      );
+      if (rawPath.isNotEmpty) {
+        pathsForFolder.add(FolderVisibility.getFolderPath(rawPath));
       }
     }
 
@@ -147,7 +153,17 @@ class _ListPlaylistState extends State<ListPlaylist> {
       }
     }
 
-    List<String> foldersBase = folders;
+    final foldersBase = <FolderDto>[
+      FolderDto(name: '/Todas', absolutePaths: const []),
+      ...foldersByName.entries
+          .where((entry) => entry.key != '/Todas')
+          .map(
+            (entry) => FolderDto(
+              name: entry.key,
+              absolutePaths: entry.value.toList()..sort(),
+            ),
+          ),
+    ];
 
     setState(() {
       plsBase = playlists;
@@ -284,26 +300,26 @@ class _ListPlaylistState extends State<ListPlaylist> {
     ];
   }
 
-  List<OptionItemRow> folderOptions(BuildContext context, String folder) {
+  List<OptionItemRow> folderOptions(BuildContext context, FolderDto folder) {
     return [
-      if (folder != '/Todas')
+      if (folder.name != '/Todas')
         OptionItemRow(
           actions: [
             OptionAction(
               label: 'Ocultar',
               icon: Icons.visibility_off,
               funct: () async {
-                final wasMain = mainPlaylist == folder;
+                final wasMain = mainPlaylist == folder.name;
                 Navigator.of(context).pop();
-                await FolderVisibility.hide(folder);
+                await FolderVisibility.hide(folder.name);
                 if (wasMain) {
                   await PreferencesHelper.setMainPlaylist('/Todas');
                 }
                 if (!mounted) return;
 
                 setState(() {
-                  foldsBase.remove(folder);
-                  folds.remove(folder);
+                  foldsBase.removeWhere((item) => item.name == folder.name);
+                  folds.removeWhere((item) => item.name == folder.name);
                   if (wasMain) mainPlaylist = '/Todas';
                 });
                 if (wasMain) widget.trocaDeMain?.call('/Todas');
@@ -311,10 +327,30 @@ class _ListPlaylistState extends State<ListPlaylist> {
                 showPopupInfo(
                   context,
                   title: 'Pasta ocultada',
-                  message: 'As músicas dessa pasta não serão carregadas na '
+                  message: 'As músicas da pasta ${folder.name} não serão carregadas na '
                       'próxima inicialização. Para desfazer essa ação, '
                       'acesse as configurações.',
                   icon: Icons.visibility_off,
+                );
+              },
+            ),
+          ],
+        ),
+      if (folder.absolutePaths.isNotEmpty)
+        OptionItemRow(
+          actions: [
+            OptionAction(
+              label: 'Copiar caminho absoluto',
+              icon: Icons.copy_all_outlined,
+              funct: () async {
+                await Clipboard.setData(
+                  ClipboardData(text: folder.absolutePaths.join('\n')),
+                );
+
+                if (!context.mounted) return;
+                Navigator.of(context).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Caminho copiado.')),
                 );
               },
             ),
@@ -326,12 +362,12 @@ class _ListPlaylistState extends State<ListPlaylist> {
             label: 'Tornar principal',
             icon: Icons.emoji_events,
             funct: () async {
-              await PreferencesHelper.setMainPlaylist(folder);
+              await PreferencesHelper.setMainPlaylist(folder.name);
 
               if (!mounted) return;
               Navigator.of(context).pop();
-              setState(() => mainPlaylist = folder);
-              widget.trocaDeMain?.call(folder);
+              setState(() => mainPlaylist = folder.name);
+              widget.trocaDeMain?.call(folder.name);
             },
           ),
         ],
@@ -462,10 +498,11 @@ class _ListPlaylistState extends State<ListPlaylist> {
 
               ...folds.map(
                 (folder) => instanceListItem(
-                  title: folder,
-                  isMain: mainPlaylist == folder,
+                  title: folder.name,
+                  isMain: mainPlaylist == folder.name,
+                  subtitle: folder.getAbsolutePath().isEmpty ? null : folder.getAbsolutePath(),
                   options: (context) => folderOptions(context, folder),
-                  onTap: () => widget.escolhaDePasta?.call(folder),
+                  onTap: () => widget.escolhaDePasta?.call(folder.name),
                 ),
               ),
 

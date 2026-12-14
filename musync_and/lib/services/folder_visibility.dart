@@ -17,8 +17,12 @@ class FolderVisibility {
   }
 
   static String getFolderName(String fullPath) {
-    final normalizedPath = fullPath.replaceAll('\\', '/');
-    final folderName = p.posix.basename(p.posix.dirname(normalizedPath));
+    final folderName = p.posix.basename(getFolderPath(fullPath));
     return '/$folderName';
+  }
+
+  static String getFolderPath(String fullPath) {
+    final normalizedPath = fullPath.replaceAll('\\', '/');
+    return p.posix.dirname(normalizedPath);
   }
 }

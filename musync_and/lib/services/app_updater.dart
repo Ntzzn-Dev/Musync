@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
-import 'package:musync_and/dtos/app_release.dart';
+import 'package:musync_and/dtos/app_release_dto.dart';
 import 'package:musync_and/dtos/exception/install_permission_required.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -36,7 +36,7 @@ class AppUpdater {
     );
   }
 
-  static Future<AppRelease?> checkForUpdate() async {
+  static Future<AppReleaseDto?> checkForUpdate() async {
     final response = await http
         .get(
           Uri.https(
@@ -85,14 +85,14 @@ class AppUpdater {
       throw const FormatException('A release mais recente não contém um APK.');
     }
 
-    return AppRelease(
+    return AppReleaseDto(
       version: version,
       notes: release['body'] as String? ?? '',
       downloadUrl: apkAssets.first['browser_download_url'] as String,
     );
   }
 
-  static Future<void> downloadAndInstall(AppRelease release) async {
+  static Future<void> downloadAndInstall(AppReleaseDto release) async {
     final directory = await getTemporaryDirectory();
     final apkFile = File('${directory.path}/musync-update.apk');
     final client = http.Client();

@@ -1,5 +1,5 @@
-class AppRelease {
-  const AppRelease({
+class AppReleaseDto {
+  const AppReleaseDto({
     required this.version,
     required this.notes,
     required this.downloadUrl,

@@ -9,7 +9,7 @@ import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter_new/return_code.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:musync_and/dtos/download_video.dart';
+import 'package:musync_and/dtos/download_video_dto.dart';
 import 'package:musync_and/helpers/enum_helpers.dart';
 import 'package:musync_and/services/fetch_songs.dart';
 import 'package:musync_and/services/playlists.dart';
@@ -30,8 +30,8 @@ class DownloadSpecs {
   static final DownloadSpecs instance = DownloadSpecs._internal();
 
   ValueNotifier<double> progressAtual = ValueNotifier(0);
-  List<DownloadVideo> videos = [];
-  DownloadVideo? searchedVideo;
+  List<DownloadVideoDto> videos = [];
+  DownloadVideoDto? searchedVideo;
   int qntDownloads = 0;
   ValueNotifier<String> situacao = ValueNotifier('Situação: Em espera.');
   ValueNotifier<String> titleAtual = ValueNotifier('Titulo');
@@ -48,7 +48,7 @@ class DownloadSpecs {
     directory = dir;
   }
 
-  Future<List<DownloadVideo>> fetchVideos(String url) async {
+  Future<List<DownloadVideoDto>> fetchVideos(String url) async {
     final processId = 'metadata_${DateTime.now().microsecondsSinceEpoch}';
     try {
       final rawJson = await _youtubeDownloadChannel
@@ -75,7 +75,7 @@ class DownloadSpecs {
               .where((entry) => entry['id'] != null)
               .map(
                 (entry) =>
-                    DownloadVideo.fromYtDlp(Map<String, dynamic>.from(entry)),
+                    DownloadVideoDto.fromYtDlp(Map<String, dynamic>.from(entry)),
               )
               .toList();
 
@@ -96,7 +96,7 @@ class DownloadSpecs {
   }
 
   // init
-  Future<void> configurarDownloads(List<DownloadVideo> newVideos) async {
+  Future<void> configurarDownloads(List<DownloadVideoDto> newVideos) async {
     videos = newVideos;
     qntDownloads = newVideos.length;
     situacao.value = 'Situação: Em espera.';
@@ -160,7 +160,7 @@ class DownloadSpecs {
   }
 
   Future<void> baixarAudio(
-    DownloadVideo video,
+    DownloadVideoDto video,
     String title,
     String artist,
   ) async {

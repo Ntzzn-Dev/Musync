@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:musync_and/dtos/download_video.dart';
+import 'package:musync_and/dtos/download_video_dto.dart';
 import 'package:musync_and/helpers/download_helper.dart';
 import 'package:musync_and/helpers/preferences_helper.dart';
 import 'package:musync_and/themes.dart';
@@ -148,7 +148,7 @@ class _DownloadPageState extends State<DownloadPage> {
     return ListView.builder(
       itemCount: videos.length,
       itemBuilder: (context, index) {
-        final video = videos[index]['video'] as DownloadVideo;
+        final video = videos[index]['video'] as DownloadVideoDto;
         final title = video.title;
         final canal = video.author;
 
@@ -271,7 +271,7 @@ class _DownloadPageState extends State<DownloadPage> {
     final videosEscolhidos =
         videos
             .where((v) => v['selected'] == true)
-            .map<DownloadVideo>((v) => v['video'] as DownloadVideo)
+            .map<DownloadVideoDto>((v) => v['video'] as DownloadVideoDto)
             .toList();
 
     final videoPesquisado = DownloadSpecs.instance.searchedVideo;
@@ -299,7 +299,7 @@ class _DownloadPageState extends State<DownloadPage> {
     }
   }
 
-  Future<DownloadVideo> _videoFromOEmbed(String videoUrl) async {
+  Future<DownloadVideoDto> _videoFromOEmbed(String videoUrl) async {
     final id = _extractVideoId(videoUrl);
     final endpoint = Uri.https('www.youtube.com', '/oembed', {
       'url': 'https://www.youtube.com/watch?v=$id',
@@ -321,7 +321,7 @@ class _DownloadPageState extends State<DownloadPage> {
       throw const FormatException('Resposta oEmbed sem título ou canal.');
     }
 
-    return DownloadVideo(id: id, title: title, author: author);
+    return DownloadVideoDto(id: id, title: title, author: author);
   }
 
   String _extractVideoId(String videoUrl) {

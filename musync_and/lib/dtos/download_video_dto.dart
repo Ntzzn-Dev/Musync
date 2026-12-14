@@ -1,12 +1,12 @@
-class DownloadVideo {
-  const DownloadVideo({
+class DownloadVideoDto {
+  const DownloadVideoDto({
     required this.id,
     required this.title,
     required this.author,
     this.uploadDate,
   });
 
-  factory DownloadVideo.fromYtDlp(Map<String, dynamic> data) {
+  factory DownloadVideoDto.fromYtDlp(Map<String, dynamic> data) {
     final id = data['id']?.toString();
     if (id == null || id.isEmpty) {
       throw const FormatException(
@@ -19,7 +19,7 @@ class DownloadVideo {
         .toString();
     final uploadDate = _parseUploadDate(data['upload_date']);
 
-    return DownloadVideo(
+    return DownloadVideoDto(
       id: id,
       title: title,
       author: artist,
