@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:musync_and/helpers/enum_helpers.dart';
 import 'package:musync_and/pages/control_page.dart';
-import 'package:musync_and/pages/download_page.dart';
+import 'package:musync_and/pages/maintenance_page.dart';
 import 'package:musync_and/pages/settings_page.dart';
 import 'package:musync_and/helpers/database_helper.dart';
 import 'package:musync_and/helpers/download_helper.dart';
@@ -501,7 +501,9 @@ List<Widget> routesMenu({
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => const DownloadPage(),
+            builder: (context) => const MaintenancePage(
+              info: 'A tela de downloads está temporariamente em manutenção.',
+            ), // DownloadPage(),
             settings: const RouteSettings(name: 'download'),
           ),
         ).then((_) => onDownloadComplete());
