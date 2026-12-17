@@ -441,7 +441,8 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
                     indexMsc.map((i) => songsNow[i]).toList(),
                     removeLists: (item) async {
                       setState(() {
-                        songsNow.removeWhere((e) => e.id == item.id);
+                        songsNow =
+                            songsNow.where((e) => e.id != item.id).toList();
                         mscAudPl.actlist.songsAll.removeWhere(
                           (e) => e.id == item.id,
                         );
@@ -454,9 +455,7 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
                         }
                       });
 
-                      await mscAudPl.recreateQueue(
-                        songs: songsNow,
-                      ); // tentar com o reorganize
+                      mscAudPl.reorganizeQueue(songs: songsNow);
                     },
                     aoFinal: _loadVisibleSongs,
                   );

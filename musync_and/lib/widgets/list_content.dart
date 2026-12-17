@@ -265,7 +265,7 @@ class _ListContentState extends ListContentState {
                   message: "Deletar Mídia?",
                   summary: 'Deseja apagar para sempre esse audio?'
               )) {
-                deletarMusica(item);
+                await deletarMusica(item);
                 Navigator.of(context).pop();
               }
             },
@@ -347,21 +347,25 @@ class _ListContentState extends ListContentState {
   }
 
   Future<void> deletarMusica(MediaItem item) async {
-    final file = File(item.extras?['path']);
-    if (await file.exists()) {
-      try {
-        setState(() {
-          mutableSongs.remove(item);
-          mscAudPl.actlist.songsAll.remove(item);
-        });
-        await mscAudPl.recreateQueue(songs: mutableSongs);
-        await file.delete();
-      } catch (e) {
-        log('Erro ao deletar: $e');
-      }
-    } else {
-      log('Arquivo não encontrado');
-    }
+    await deletarMusicas(
+      [item],
+      removeLists: (deletedItem) async {
+        if (mounted) {
+          setState(() {
+            mutableSongs.removeWhere((song) => song.id == deletedItem.id);
+          });
+        }
+
+        mscAudPl.actlist.songsAll.removeWhere(
+          (song) => song.id == deletedItem.id,
+        );
+        mscAudPl.actlist.songsAllPlaylist.removeWhere(
+          (song) => song.id == deletedItem.id,
+        );
+
+        mscAudPl.reorganizeQueue(songs: mutableSongs);
+      },
+    );
   }
 
   String getDateCategory(DateTime date) {

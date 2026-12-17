@@ -165,7 +165,7 @@ Map<String, int> _songDates(List<MediaItem> songs) => {
 /* DELETE */
 Future<void> deletarMusicas(
   List<MediaItem> itensOriginal, {
-  required Function(MediaItem) removeLists,
+  required Future<void> Function(MediaItem) removeLists,
   VoidCallback? aoFinal,
 }) async {
   final itens = List<MediaItem>.from(itensOriginal);
@@ -185,10 +185,23 @@ Future<void> deletarMusicas(
         continue;
       }
 
-      removeLists.call(item);
+      final current = mscAudPl.actlist.getMusicAtual(
+        mscAudPl.currentIndex.value,
+      );
+      if (current?.id == item.id) {
+        await playNext(false);
+      }
 
-      await mscAudPl.stop();
-      await Future.delayed(const Duration(milliseconds: 200));
+      final stillCurrent = mscAudPl.actlist.getMusicAtual(
+        mscAudPl.currentIndex.value,
+      );
+      if (stillCurrent?.id == item.id) {
+        await mscAudPl.stop();
+        await Future.delayed(const Duration(milliseconds: 200));
+      }
+
+      await removeLists(item);
+
       await file.delete();
 
       await DatabaseHelper.instance.deleteMusicTrigger(item.id);

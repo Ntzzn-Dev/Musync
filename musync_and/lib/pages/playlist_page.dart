@@ -160,6 +160,8 @@ class _PlaylistPageState extends State<PlaylistPage> {
                   removeLists: (item) async {
                     setState(() {
                       songsNowTranslated.removeWhere((e) => e.id == item.id);
+                      songsPlaylist =
+                          songsPlaylist.where((e) => e.id != item.id).toList();
                       mscAudPl.actlist.songsAll.removeWhere(
                         (e) => e.id == item.id,
                       );
@@ -172,9 +174,7 @@ class _PlaylistPageState extends State<PlaylistPage> {
                       }
                     });
 
-                    await mscAudPl.recreateQueue(
-                      songs: songsNowTranslated,
-                    ); // tentar com o reorganize
+                    mscAudPl.reorganizeQueue(songs: songsNowTranslated);
                   },
                 );
                 completer.complete(true);
