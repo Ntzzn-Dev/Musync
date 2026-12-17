@@ -461,6 +461,57 @@ Todas as mudanças neste projeto serão documentadas aqui.
 - Up e desup ativos podem ser removidos, retornando a música ao grupo restante.
 - Atualização visual dos botões e da ordem da lista após alterar o estado da música.
 
+### version 6.5
+- Carregamento sob demanda das capas para reduzir o tempo de inicialização e melhorar a rolagem das listas.
+
+### version 6.6
+- Adição da verificação de atualizações pelo GitHub e instalação de novas versões do app.
+
+### version 6.6.1
+- Ajustes no FFmpeg para evitar falhas na versão de release.
+
+### version 6.6.2
+- Preservação dos ícones necessários às notificações na versão de release.
+
+### version 6.6.3
+- Adição da tela de manutenção para áreas temporariamente indisponíveis.
+- Ajustes nos botões e no comportamento do player para diferentes versões do Android.
+
+### version 6.7.0
+- Adição da opção de ocultar pastas da biblioteca.
+- Correção do carregamento das capas no player da notificação.
+
+### version 6.8.0
+- Migração dos downloads do YouTube para o yt-dlp.
+
+### version 6.8.1
+- Inclusão da música baixada na playlist correta ao final do download.
+
+### version 6.8.2
+- Correções na visualização de playlists durante o fluxo de download.
+- Remoção da dependência youtube_explode_dart.
+
+### version 6.8.3
+- Atualização das cores e do uso de temas em diferentes telas.
+
+### version 6.8.4
+- Melhorias no tratamento dos caminhos de pastas e arquivos.
+
+### version 6.8.5
+- Correções de cores e de dados exibidos no SuperControl.
+
+### version 6.8.6
+- Adição de escala de interface e suporte ao modo paisagem no SuperControl.
+
+### version 6.8.7
+- Refatoração dos popups para usar módulos reutilizáveis.
+
+### version 6.8.8
+- Ajuste do letreiro nos caminhos absolutos das pastas para manter a interface mais limpa.
+
+### version 6.8.9
+- Tratamento de referências a músicas que foram apagadas, evitando erros na lista e nas playlists.
+
 ### TO FUTURE VERSIONS  
 + Repensar conceito de setList dinamica.
 
