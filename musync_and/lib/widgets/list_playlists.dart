@@ -14,6 +14,7 @@ import 'package:musync_and/widgets/popup_add.dart';
 import 'package:musync_and/widgets/popup_confirm.dart';
 import 'package:musync_and/widgets/popup_info.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
+import 'package:musync_and/widgets/letreiro.dart';
 
 class ListPlaylist extends StatefulWidget {
   final void Function(Playlists)? escolhaDePlaylist;
@@ -415,11 +416,15 @@ class _ListPlaylistState extends State<ListPlaylist> {
         ),
       ),
       subtitle: subtitle != null
-        ? Text(
-            subtitle,
-            style: TextStyle(
-              color: Theme.of(context).extension<CustomColors>()!.subtextForce,
-            ),
+        ? Letreiro(
+            texto: subtitle,
+            blankSpace: 48,
+            fullTime: 12,
+            timeStoped: 2500,
+            fontSize: 14,
+            fontWeight: FontWeight.normal,
+            color: Theme.of(context).extension<CustomColors>()!.subtextForce,
+            alignment: Alignment.centerLeft,
           )
         : null,
       trailing: SizedBox(

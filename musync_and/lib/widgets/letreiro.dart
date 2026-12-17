@@ -7,6 +7,8 @@ class Letreiro extends StatefulWidget {
   final int fullTime;
   final double? fontSize;
   final FontWeight? fontWeight;
+  final Color? color;
+  final Alignment alignment;
 
   const Letreiro({
     super.key,
@@ -16,6 +18,8 @@ class Letreiro extends StatefulWidget {
     required this.fullTime,
     this.fontSize = 16,
     this.fontWeight = FontWeight.normal,
+    this.color,
+    this.alignment = Alignment.center,
   });
 
   @override
@@ -134,12 +138,14 @@ class _LetreiroState extends State<Letreiro> {
     final altura = measureTextHeight(widget.texto, widget.fontSize ?? 16) + 2;
 
     if (_centralizar) {
-      return Center(
+      return Align(
+        alignment: widget.alignment,
         child: Text(
           widget.texto,
           style: TextStyle(
             fontSize: widget.fontSize,
             fontWeight: widget.fontWeight,
+            color: widget.color,
           ),
         ),
       );
@@ -159,6 +165,7 @@ class _LetreiroState extends State<Letreiro> {
             style: TextStyle(
               fontSize: widget.fontSize,
               fontWeight: widget.fontWeight,
+              color: widget.color,
             ),
           ),
           SizedBox(width: widget.blankSpace),
@@ -167,6 +174,7 @@ class _LetreiroState extends State<Letreiro> {
             style: TextStyle(
               fontSize: widget.fontSize,
               fontWeight: widget.fontWeight,
+              color: widget.color,
             ),
           ),
         ],

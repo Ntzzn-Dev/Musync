@@ -5,7 +5,6 @@ import 'package:musync_and/helpers/menu_helper.dart';
 import 'popup_modules/popup_module.dart';
 
 export 'popup_modules/input_text_popup_module.dart';
-export 'popup_modules/image_swaper_popup_module.dart';
 export 'popup_modules/popup_module.dart';
 
 Future<bool> popupAdd(
