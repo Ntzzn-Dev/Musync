@@ -7,7 +7,7 @@ import 'package:musync_and/helpers/update_helper.dart';
 import 'package:musync_and/services/app_updater.dart';
 import 'package:musync_and/services/folder_visibility.dart';
 import 'package:musync_and/themes.dart';
-import 'package:musync_and/widgets/popup_add.dart';
+import 'package:musync_and/widgets/popup_confirm.dart';
 import 'package:musync_and/widgets/popup_info.dart';
 import 'package:intl/intl.dart';
 
@@ -325,10 +325,9 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                         ElevatedButton(
                           onPressed: () async {
-                            bool pode = await showPopupAdd(
+                            bool pode = await popupConfirm(
                               context,
-                              "Deseja remover os ups de todas as playlists?",
-                              [],
+                              message: "Deseja remover os ups de todas as playlists?",
                             );
                             if (pode) {
                               await DatabaseHelper.instance
@@ -362,10 +361,9 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                         ElevatedButton(
                           onPressed: () async {
-                            bool pode = await showPopupAdd(
+                            bool pode = await popupConfirm(
                               context,
-                              "Deseja remover todos os ups de \"${mscAudPl.actlist.atualPlaylist.value.title}\"",
-                              [],
+                              message: "Deseja remover todos os ups de \"${mscAudPl.actlist.atualPlaylist.value.title}\"",
                             );
                             if (pode) {
                               await DatabaseHelper.instance.unupInPlaylist(

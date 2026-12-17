@@ -12,7 +12,7 @@ import 'package:musync_and/themes.dart';
 import 'package:musync_and/widgets/list_content.dart';
 import 'package:musync_and/helpers/menu_helper.dart';
 import 'package:musync_and/widgets/player.dart';
-import 'package:musync_and/widgets/popup_add.dart';
+import 'package:musync_and/widgets/popup_confirm.dart';
 
 class PlaylistPage extends StatefulWidget {
   final String plTitle;
@@ -150,10 +150,10 @@ class _PlaylistPageState extends State<PlaylistPage> {
               }
               break;
             case 'delete': //Consertar esse delete esta apagando, mas altera a musica atual, e trava quando tento reproduzir, não altera quando tem apenas uma selecionada, provavelmente ao apagar uma pula para a seguinte
-              if (await showPopupAdd(
+              if (await popupConfirm(
                 context,
-                'Deletar musicas selecionadas?',
-                [],
+                message: 'Deletar musicas selecionadas?',
+                summary: 'Deseja deletar todas as músicas selecionadas?'
               )) {
                 await deletarMusicas(
                   indexMsc.map((i) => songsNowTranslated[i]).toList(),

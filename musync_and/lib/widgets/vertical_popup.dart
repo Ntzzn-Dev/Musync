@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:musync_and/services/ekosystem.dart';
-import 'package:musync_and/widgets/popup_add.dart';
+import 'package:musync_and/widgets/popup_confirm.dart';
 
 class VerticalPopupMenu extends StatefulWidget {
   const VerticalPopupMenu({Key? key}) : super(key: key);
@@ -117,10 +117,9 @@ class _VerticalPopupMenuState extends State<VerticalPopupMenu>
                     Icons.connected_tv,
                     'Desconectar',
                     () async {
-                      if (await showPopupAdd(
+                      if (await popupConfirm(
                         context,
-                        'Deseja deconectar do desktop?',
-                        [],
+                        message: 'Deseja deconectar do desktop?',
                       )) {
                         eko.tryToDisconect();
                         await _closePopup();
@@ -139,10 +138,9 @@ class _VerticalPopupMenuState extends State<VerticalPopupMenu>
                 SlideTransition(
                   position: _bottomAnimation,
                   child: _roundButton(Icons.close, 'Fechar', () async {
-                    if (await showPopupAdd(
+                    if (await popupConfirm(
                       context,
-                      'Deseja fechar Musync do desktop?',
-                      [],
+                      message: 'Deseja fechar Musync do desktop?',
                     )) {
                       eko.sendMessage({'action': 'close_window'});
                       await _closePopup();

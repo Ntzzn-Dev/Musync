@@ -95,18 +95,12 @@ Future<Playlists?> selectPlaylistMenu(
                     ),
                     child: ElevatedButton(
                       onPressed: () {
-                        showPopupAdd(
+                        popupAdd(
                           context,
-                          'Adicionar Playlist',
-                          [
-                            ContentItem(
-                              value: 'Título',
-                              type: ContentTypeEnum.title,
-                            ),
-                            ContentItem(
-                              value: 'Subtitulo',
-                              type: ContentTypeEnum.text,
-                            ),
+                          title: 'Adicionar Playlist',
+                          modules: [
+                            InputTextModule(title: 'Título', isTitle: true),
+                            InputTextModule(title: 'Subtitulo'),
                           ],
                           onConfirm: (valores) async {
                             DatabaseHelper.instance.insertPlaylist(
@@ -114,8 +108,7 @@ Future<Playlists?> selectPlaylistMenu(
                               valores[1],
                             );
 
-                            playlists =
-                                await DatabaseHelper.instance.searchPlaylists();
+                            playlists = await DatabaseHelper.instance.searchPlaylists();
                           },
                         );
                       },
@@ -222,18 +215,12 @@ Future<bool> insertPlaylistMenu(
                     ),
                     child: ElevatedButton(
                       onPressed: () {
-                        showPopupAdd(
+                        popupAdd(
                           context,
-                          'Adicionar Playlist',
-                          [
-                            ContentItem(
-                              value: 'Título',
-                              type: ContentTypeEnum.title,
-                            ),
-                            ContentItem(
-                              value: 'Subtitulo',
-                              type: ContentTypeEnum.text,
-                            ),
+                          title: 'Adicionar Playlist',
+                          modules: [
+                            InputTextModule(title: 'Título', isTitle: true),
+                            InputTextModule(title: 'Subtitulo'),
                           ],
                           onConfirm: (valores) async {
                             DatabaseHelper.instance.insertPlaylist(
@@ -241,8 +228,7 @@ Future<bool> insertPlaylistMenu(
                               valores[1],
                             );
 
-                            playlists =
-                                await DatabaseHelper.instance.searchPlaylists();
+                            playlists = await DatabaseHelper.instance.searchPlaylists();
                           },
                         );
                       },

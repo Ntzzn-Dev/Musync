@@ -13,6 +13,7 @@ import 'package:musync_and/themes.dart';
 import 'package:musync_and/helpers/menu_helper.dart';
 import 'package:musync_and/widgets/popup_option.dart';
 import 'package:musync_and/widgets/popup_add.dart';
+import 'package:musync_and/widgets/popup_confirm.dart';
 import 'package:musync_and/widgets/popup_list.dart';
 import 'package:collection/collection.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
@@ -199,22 +200,16 @@ class _ListContentState extends ListContentState {
             label: 'Editar Música',
             icon: Icons.edit,
             funct: () {
-              showPopupAdd(
+              popupAdd(
                 context,
-                item.title,
-                [
-                  ContentItem(value: 'Título', type: ContentTypeEnum.title),
-                  ContentItem(value: 'Artista', type: ContentTypeEnum.text),
-                  ContentItem(value: 'Album', type: ContentTypeEnum.text),
-                  ContentItem(value: 'Gênero', type: ContentTypeEnum.text),
+                title: item.title,
+                modules: [
+                  InputTextModule(title: 'Título', isTitle: true, initialValue: item.title),
+                  InputTextModule(title: 'Artista', initialValue: item.artist ?? ''),
+                  InputTextModule(title: 'Album', initialValue: item.album ?? ''),
+                  InputTextModule(title: 'Gênero', initialValue: item.genre ?? ''),
                 ],
-                fieldValues: [
-                  item.title,
-                  item.artist ?? '',
-                  item.album ?? '',
-                  item.genre ?? '',
-                ],
-                onConfirm: (valores) {
+                onConfirm: (valores) async {
                   Playlists.editarTags(item.extras?['path'], {
                     'title': valores[0],
                     'trackArtist': valores[1],
@@ -266,7 +261,10 @@ class _ListContentState extends ListContentState {
             label: 'Apagar Audio',
             icon: Icons.delete_forever,
             funct: () async {
-              if (await showPopupAdd(context, "Deletar Mídia?", [])) {
+              if (await popupConfirm(context,
+                  message: "Deletar Mídia?",
+                  summary: 'Deseja apagar para sempre esse audio?'
+              )) {
                 deletarMusica(item);
                 Navigator.of(context).pop();
               }

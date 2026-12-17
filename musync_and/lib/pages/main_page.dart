@@ -18,7 +18,7 @@ import 'package:musync_and/widgets/list_content.dart';
 import 'package:musync_and/widgets/list_playlists.dart';
 import 'package:musync_and/helpers/menu_helper.dart';
 import 'package:musync_and/widgets/player.dart';
-import 'package:musync_and/widgets/popup_add.dart';
+import 'package:musync_and/widgets/popup_confirm.dart';
 import 'package:musync_and/widgets/vertical_popup.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:diacritic/diacritic.dart';
@@ -432,10 +432,10 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
                 completer.complete(true);
                 break;
               case 'delete':
-                if (await showPopupAdd(
+                if (await popupConfirm(
                   context,
-                  'Deletar musicas selecionadas?',
-                  [],
+                  message: 'Deletar musicas selecionadas?',
+                  summary: 'Deseja deletar todas as músicas selecionadas?'
                 )) {
                   await deletarMusicas(
                     indexMsc.map((i) => songsNow[i]).toList(),

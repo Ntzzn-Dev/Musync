@@ -11,6 +11,7 @@ import 'package:musync_and/services/folder_visibility.dart';
 import 'package:musync_and/themes.dart';
 import 'package:musync_and/widgets/popup_option.dart';
 import 'package:musync_and/widgets/popup_add.dart';
+import 'package:musync_and/widgets/popup_confirm.dart';
 import 'package:musync_and/widgets/popup_info.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
 
@@ -187,10 +188,9 @@ class _ListPlaylistState extends State<ListPlaylist> {
             label: 'Tornar principal',
             icon: Icons.emoji_events,
             funct: () async {
-              final turnMain = await showPopupAdd(
+              final turnMain = await popupConfirm(
                 context,
-                'Tornar ${item.title} a playlist principal?',
-                [],
+                message: 'Tornar ${item.title} a playlist principal?',
               );
 
               if (turnMain) {
@@ -211,14 +211,13 @@ class _ListPlaylistState extends State<ListPlaylist> {
             label: 'Editar Playlist',
             icon: Icons.edit,
             funct: () async {
-              await showPopupAdd(
+              await popupAdd(
                 context,
-                'Editar Playlist',
-                [
-                  ContentItem(value: 'Título', type: ContentTypeEnum.title),
-                  ContentItem(value: 'Subtulo', type: ContentTypeEnum.text),
+                title: 'Editar Playlist',
+                modules: [
+                  InputTextModule(title: 'Título', isTitle: true, initialValue: item.title),
+                  InputTextModule(title: 'Subtitulo', initialValue: item.subtitle),
                 ],
-                fieldValues: [item.title, item.subtitle],
                 onConfirm: (valores) async {
                   await DatabaseHelper.instance.updatePlaylist(
                     item.id,
@@ -284,7 +283,10 @@ class _ListPlaylistState extends State<ListPlaylist> {
             label: 'Apagar Playlist',
             icon: Icons.delete_forever,
             funct: () async {
-              if (await showPopupAdd(context, 'Deletar playlist?', [])) {
+              if (await popupConfirm(context,
+                  message: 'Deletar playlist?',
+                  summary: 'Deseja realmente apagar para sempre essa playlist? Os dados não poderão ser recuperados.'
+              )) {
                 await DatabaseHelper.instance.removePlaylist(item.id);
 
                 pls = await DatabaseHelper.instance.searchPlaylists();
@@ -463,17 +465,19 @@ class _ListPlaylistState extends State<ListPlaylist> {
       children: [
         ElevatedButton(
           onPressed: () {
-            showPopupAdd(
+            popupAdd(
               context,
-              'Adicionar Playlist',
-              [
-                ContentItem(value: 'Título', type: ContentTypeEnum.title),
-                ContentItem(value: 'Subtitulo', type: ContentTypeEnum.text),
+              title: 'Adicionar Playlist',
+              modules: [
+                InputTextModule(title: 'Título', isTitle: true),
+                InputTextModule(title: 'Subtitulo'),
               ],
               onConfirm: (valores) async {
-                DatabaseHelper.instance.insertPlaylist(valores[0], valores[1]);
-
-                mscAudPl.searchPlaylists();
+                await DatabaseHelper.instance.insertPlaylist(
+                  valores[0] as String,
+                  valores[1] as String,
+                );
+                await mscAudPl.searchPlaylists();
                 carregarPlaylists();
               },
             );

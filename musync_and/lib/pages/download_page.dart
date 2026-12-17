@@ -47,10 +47,12 @@ class _DownloadPageState extends State<DownloadPage> {
     DownloadSpecs.instance.setDirectory(directory);
 
     if (directory == '' && mounted) {
-      showPopupAdd(
+      popupAdd(
         context,
-        'Adicione um diretório padrão para musicas baixadas',
-        [ContentItem(value: 'Caminho', type: ContentTypeEnum.necessary)],
+        title: 'Adicione um diretório padrão para musicas baixadas',
+        modules: [
+          InputTextModule(title: 'Caminho', required: true),
+        ],
         onConfirm: (values) async {
           final selectedDirectory = values[0].trim();
           DownloadSpecs.instance.setDirectory(selectedDirectory);
