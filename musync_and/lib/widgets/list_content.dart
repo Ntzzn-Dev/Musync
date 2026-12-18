@@ -2,7 +2,6 @@ import 'dart:developer';
 import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:musync_and/helpers/enum_helpers.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
@@ -18,6 +17,7 @@ import 'package:musync_and/widgets/popup_list.dart';
 import 'package:collection/collection.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:musync_and/widgets/popup_modules/input_image_popup_module.dart';
 
 class ListContent extends StatefulWidget {
   final List<MediaItem> songsNow;
@@ -200,21 +200,25 @@ class _ListContentState extends ListContentState {
             label: 'Editar Música',
             icon: Icons.edit,
             funct: () {
+              String query = '${item.title} ${item.artist ?? ''}';
               popupAdd(
                 context,
                 title: item.title,
                 modules: [
+                  InputImageModule(query: query, songId: item.id, initialArtUri: item.artUri),
                   InputTextModule(title: 'Título', isTitle: true, initialValue: item.title),
                   InputTextModule(title: 'Artista', initialValue: item.artist ?? ''),
                   InputTextModule(title: 'Album', initialValue: item.album ?? ''),
                   InputTextModule(title: 'Gênero', initialValue: item.genre ?? ''),
                 ],
                 onConfirm: (valores) async {
-                  Playlists.editarTags(item.extras?['path'], {
-                    'title': valores[0],
-                    'trackArtist': valores[1],
-                    'album': valores[2],
-                    'genre': valores[3],
+                  final resolvedImage = valores[0] as ResolvedImageSelection?;
+
+                  await Playlists.editarTags(item.extras?['path'], {
+                    'title': valores[1],
+                    'trackArtist': valores[2],
+                    'album': valores[3],
+                    'genre': valores[4],
                   });
 
                   int indexSongAll = mscAudPl.actlist.songsAll.indexWhere(
@@ -229,10 +233,11 @@ class _ListContentState extends ListContentState {
                     final antigo = mscAudPl.actlist.songsAll[indexSongAll];
 
                     final musicEditada = antigo.copyWith(
-                      title: valores[0],
-                      artist: valores[1],
-                      album: valores[2],
-                      genre: valores[3],
+                      title: valores[1],
+                      artist: valores[2],
+                      album: valores[3],
+                      genre: valores[4],
+                      artUri: resolvedImage?.artUri ?? antigo.artUri,
                       extras: {
                         ...?antigo.extras,
                         'lastModified': antigo.extras?['lastModified'],

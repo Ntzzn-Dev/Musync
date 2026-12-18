@@ -13,12 +13,12 @@ import androidx.core.view.WindowInsetsControllerCompat
 import java.io.File
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
-import io.flutter.plugins.GeneratedPluginRegistrant
 
 class MainActivity : AudioServiceActivity() {
     private val CHANNEL = "br.com.nathandv.musync_and/scanfile"
     private val UPDATER_CHANNEL = "br.com.nathandv.musync_and/updater"
     private lateinit var youtubeDownloadBridge: YoutubeDownloadBridge
+    private lateinit var imagePicker: ImagePicker
 
     override fun onPostResume() {
         super.onPostResume()
@@ -40,19 +40,22 @@ class MainActivity : AudioServiceActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        GeneratedPluginRegistrant.registerWith(flutterEngine)
-
         youtubeDownloadBridge = YoutubeDownloadBridge(
             applicationContext,
             flutterEngine.dartExecutor.binaryMessenger,
         )
         youtubeDownloadBridge.register()
+        imagePicker = ImagePicker(this)
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             CHANNEL
         ).setMethodCallHandler { call, result ->
-            if (call.method == "scanFile") {
+            if (call.method == "pickImage") {
+                imagePicker.pickImage(result)
+            } else if (call.method == "openGoogleImages") {
+                imagePicker.openGoogleImages(call.argument<String>("query").orEmpty(), result)
+            } else if (call.method == "scanFile") {
                 val path = call.argument<String>("path")
                 if (!path.isNullOrBlank()) {
                     MediaScannerConnection.scanFile(
@@ -132,5 +135,11 @@ class MainActivity : AudioServiceActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    @Deprecated("Deprecated in Android, retained for the system image picker result")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        imagePicker.onActivityResult(requestCode, resultCode, data)
     }
 }

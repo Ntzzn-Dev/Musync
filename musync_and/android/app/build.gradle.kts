@@ -32,6 +32,17 @@ android {
         jniLibs.keepDebugSymbols += "**/libpython.zip.so"
     }
 
+    val releaseSigningConfig = if (signingPropertiesFile.exists()) {
+        signingConfigs.create("release") {
+            storeFile = rootProject.file(signingProperties.getProperty("storeFile"))
+            storePassword = signingProperties.getProperty("storePassword")
+            keyAlias = signingProperties.getProperty("keyAlias")
+            keyPassword = signingProperties.getProperty("keyPassword")
+        }
+    } else {
+        null
+    }
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "br.com.nathandv.musync_and"
@@ -48,6 +59,12 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            if (releaseSigningConfig != null) {
+                signingConfig = releaseSigningConfig
+            }
+        }
+
         release {
             isMinifyEnabled = true
             proguardFiles(
@@ -55,17 +72,8 @@ android {
                 "proguard-rules.pro",
             )
 
-            signingConfig = if (signingPropertiesFile.exists()) {
-                signingConfigs.create("release") {
-                    storeFile = rootProject.file(signingProperties.getProperty("storeFile"))
-                    storePassword = signingProperties.getProperty("storePassword")
-                    keyAlias = signingProperties.getProperty("keyAlias")
-                    keyPassword = signingProperties.getProperty("keyPassword")
-                }
-            } else {
-                // Keep local release builds working until a permanent release key is set up.
-                signingConfigs.getByName("debug")
-            }
+            // Fall back to the debug key when no release keystore is configured.
+            signingConfig = releaseSigningConfig ?: signingConfigs.getByName("debug")
         }
     }
 }
