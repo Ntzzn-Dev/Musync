@@ -74,7 +74,7 @@ class _SwipePageState extends State<SwipePage>
     final currentSong = songs.isEmpty ? null : songs.first;
     final playlistSongs = await playlistEmUso.findMusics();
     final availableSongs = mscAudPl.actlist.songsAll
-        .where((song) => playlistSongs.contains(song))
+        .where((song) => !playlistSongs.contains(song))
         .toList();
 
     availableSongs.shuffle();
@@ -97,7 +97,9 @@ class _SwipePageState extends State<SwipePage>
 
     _controller.reset();
     _preloadNextArts();
-    await initAud();
+    if (!keepCurrentSong) {
+      await initAud();
+    }
   }
 
   Future<void> initAud() async {

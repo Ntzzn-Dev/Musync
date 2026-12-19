@@ -247,7 +247,7 @@ class _ListPlaylistState extends State<ListPlaylist> {
             funct: () async {
               final newsongs = await item.findMusics();
               final songs =
-                  mscAudPl.actlist.songsAllPlaylist
+                  mscAudPl.actlist.songsAll
                       .where((song) => !newsongs.contains(song))
                       .toList();
 
