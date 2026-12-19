@@ -45,6 +45,22 @@ class ActionList {
       ..addAll(songs.map((media) => MusicItem(mediaItem: media)));
   }
 
+  void updateMediaItem(MediaItem updatedItem) {
+    for (var index = 0; index < queueList.length; index++) {
+      final item = queueList[index];
+      if (item is MusicItem && item.mediaItem.id == updatedItem.id) {
+        item.mediaItem = updatedItem;
+      }
+    }
+    _replaceById(songsAll, updatedItem);
+    _replaceById(songsAllPlaylist, updatedItem);
+  }
+
+  void _replaceById(List<MediaItem> songs, MediaItem updatedItem) {
+    final index = songs.indexWhere((item) => item.id == updatedItem.id);
+    if (index >= 0) songs[index] = updatedItem;
+  }
+
   void setSetList(SetListType type, SetList list) {
     switch (type) {
       case SetListType.main:
@@ -81,7 +97,7 @@ class SetItem {
 }
 
 class MusicItem extends SetItem {
-  final MediaItem mediaItem;
+  MediaItem mediaItem;
 
   MusicItem({required this.mediaItem});
 

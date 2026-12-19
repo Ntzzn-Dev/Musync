@@ -146,7 +146,7 @@ class Ekosystem {
 
       ch.stream.listen(
         (msg) {
-          print("Mensagem recebida: $msg");
+          log("Mensagem recebida: $msg");
           final decoded = jsonDecode(msg);
           receivedMessage.value = decoded;
         },

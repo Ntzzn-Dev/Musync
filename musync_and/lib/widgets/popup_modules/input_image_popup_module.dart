@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:audiotags/audiotags.dart';
 import 'package:flutter/material.dart';
@@ -7,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:musync_and/widgets/popup_add.dart';
 import 'package:path_provider/path_provider.dart';
-import 'popup_module.dart';
 
 class ImageSelection {
   const ImageSelection.local(this.bytes, this.mimeType) : url = null;
@@ -123,6 +121,7 @@ class _ImageSelectionWidgetState extends State<_ImageSelectionWidget> {
   static const _channel = MethodChannel('br.com.nathandv.musync_and/scanfile');
   Uint8List? _bytes;
   String? _error;
+  bool imageContain = false;
 
   Future<void> _pickLocal() async {
     try {
@@ -178,8 +177,9 @@ class _ImageSelectionWidgetState extends State<_ImageSelectionWidget> {
   }
 
   Widget _preview() {
+    final fit = imageContain ? BoxFit.contain : BoxFit.cover;
     if (_bytes != null) {
-      return Image.memory(_bytes!, fit: BoxFit.cover);
+      return Image.memory(_bytes!, fit: fit);
     }
     
     final uri = widget.module.initialArtUri;
@@ -188,10 +188,10 @@ class _ImageSelectionWidgetState extends State<_ImageSelectionWidget> {
       return const Icon(Icons.music_note, size: 38);
     }
     if (uri.scheme == 'file') {
-      return Image.file(File(uri.toFilePath()), fit: BoxFit.cover);
+      return Image.file(File(uri.toFilePath()), fit: fit);
     }
     if (uri.scheme == 'http' || uri.scheme == 'https') {
-      return Image.network(uri.toString(), fit: BoxFit.cover);
+      return Image.network(uri.toString(), fit: fit);
     }
     
     return const Icon(Icons.music_note, size: 38);
@@ -234,10 +234,17 @@ class _ImageSelectionWidgetState extends State<_ImageSelectionWidget> {
             children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(8), 
-            child: SizedBox(
-              width: 170,
-              height: 170,
-              child: _preview()
+            child: GestureDetector(
+              onTap: () {
+                setState(() {
+                  imageContain = !imageContain;
+                });
+              },
+              child: SizedBox(
+                width: 170,
+                height: 170,
+                child: _preview(),
+              ),
             )
           ),
               Column(

@@ -760,10 +760,13 @@ class _ListContentState extends ListContentState {
                                             idPlaylist: tag,
                                           );
 
+                                      final currentItem = mscAudPl.actlist.songsAll.firstWhereOrNull(
+                                              (song) => song.id == item.id) ?? item;
+
                                       showPopupOptions(
                                         context,
                                         item.title,
-                                        moreOptions(context, item),
+                                        moreOptions(context, currentItem),
                                         actionState: ActionState(
                                           isUp: isUp,
                                           isCheck: isCheck,

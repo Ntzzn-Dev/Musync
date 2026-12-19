@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -15,7 +16,12 @@ class ArtworkHelper {
   static Future<Uint8List?> loadArtwork(int songId) =>
       _artworkCache.putIfAbsent(
         songId,
-        () => _onAudioQuery.queryArtwork(songId, ArtworkType.AUDIO),
+        () => _onAudioQuery.queryArtwork(
+          songId,
+          ArtworkType.AUDIO,
+          size: 1000,
+          quality: 100,
+        ),
       );
 
   static Future<Uri?> resolveArtUri(int songId) =>
@@ -25,7 +31,11 @@ class ArtworkHelper {
 
         final path = '${(await getTemporaryDirectory()).path}/$songId.jpg';
         final file = File(path);
-        if (!await file.exists()) await file.writeAsBytes(bytes);
+
+        if (!await file.exists() || await file.length() != bytes.length) {
+          await file.writeAsBytes(bytes, flush: true);
+        }
+
         return Uri.file(path);
       });
 
@@ -51,7 +61,7 @@ class ArtworkHelper {
           }
         }
       } catch (error) {
-        print('Erro ao ler artUri: $error');
+        log('Erro ao ler artUri: $error');
       }
       return null;
     }

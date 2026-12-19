@@ -306,6 +306,7 @@ class MusyncAudioHandler extends BaseAudioHandler
     try {
       final resolved = await ArtworkHelper.withArtUri(item);
       if (mediaItem.value?.id == item.id && resolved.artUri != null) {
+        actlist.updateMediaItem(resolved);
         mediaItem.add(resolved);
         musyncMediaUpdateNotifier.notifyMediaChanged(resolved);
       }
@@ -317,6 +318,7 @@ class MusyncAudioHandler extends BaseAudioHandler
   Future<void> initSongs({required List<MediaItem> songs}) async {
     actlist.setSetList(SetListType.atual, actlist.mainPlaylist);
     actlist.setMusicListAtual(songs);
+    _resolveArtworkUris(songs);
     final initialItem = actlist.getMusicAtual(0);
 
     if (initialItem != null) {
@@ -336,6 +338,22 @@ class MusyncAudioHandler extends BaseAudioHandler
         playNext(true);
       }
     });
+  }
+
+  Future<void> _resolveArtworkUris(List<MediaItem> songs) async {
+    await Future.wait(
+      songs.map((song) async {
+        if (song.artUri != null || song.extras?['songId'] is! int) return;
+        try {
+          final resolved = await ArtworkHelper.withArtUri(song);
+          if (resolved.artUri != null) {
+            actlist.updateMediaItem(resolved);
+          }
+        } catch (error, stackTrace) {
+          log('Erro ao resolver capa da música ${song.title}: $error', stackTrace: stackTrace);
+        }
+      }),
+    );
   }
 
   Future<bool> recreateQueue({required List<MediaItem> songs}) async {

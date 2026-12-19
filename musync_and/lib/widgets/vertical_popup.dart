@@ -3,7 +3,7 @@ import 'package:musync_and/services/ekosystem.dart';
 import 'package:musync_and/widgets/popup_confirm.dart';
 
 class VerticalPopupMenu extends StatefulWidget {
-  const VerticalPopupMenu({Key? key}) : super(key: key);
+  const VerticalPopupMenu({super.key});
 
   @override
   State<VerticalPopupMenu> createState() => _VerticalPopupMenuState();
