@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:musync_and/widgets/popup/popup_add.dart';
+import 'package:musync_and/widgets/popup/popup_image_swapper.dart';
 import 'package:musync_and/widgets/popup/popup_modules/input_text_popup_module.dart';
 import 'package:musync_and/widgets/popup/popup_modules/popup_module.dart';
 import 'package:path_provider/path_provider.dart';
@@ -62,7 +63,8 @@ class InputImageModule extends PopupModule<ResolvedImageSelection?> {
     
     final directory = await getApplicationDocumentsDirectory();
     final extension = contentType?.toLowerCase().contains('png') == true ? 'png' : 'jpg';
-    final file = File('${directory.path}/cover_${songId.hashCode}.$extension');
+    final revision = DateTime.now().microsecondsSinceEpoch;
+    final file = File('${directory.path}/cover_${songId.hashCode}_$revision.$extension');
     await file.writeAsBytes(bytes, flush: true);
     
     return ResolvedImageSelection(
@@ -130,6 +132,16 @@ class _ImageSelectionWidgetState extends State<_ImageSelectionWidget> {
       final result = await _channel.invokeMapMethod<String, dynamic>('pickImage');
       final data = result?['bytes'];
       if (data is Uint8List && mounted) {
+        final accepted = await popupImageSwapper(
+          context,
+          title: 'Nova imagem carregada do armazenamento',
+          currentImage: _currentImageProvider(),
+          finalImage: MemoryImage(data),
+        );
+        if (!accepted || !mounted) {
+          return;
+        }
+
         setState(() {
           _bytes = data;
           _error = null;
@@ -158,45 +170,55 @@ class _ImageSelectionWidgetState extends State<_ImageSelectionWidget> {
   }
 
   Future<void> _putLink() async {
-    setState(() {
-      _bytes = null;
-      widget.module._value = null; 
-      widget.module._resolved = null; 
-    });
-
     popupAdd(
       context, 
       title: 'Insira o link da imagem',
       modules: [InputTextModule(title: 'Link da imagem', placeholder: 'https://...')],
-      onConfirm: (values) {
-        setState(() { 
-          _error = null; 
-          widget.module._link = values[0].trim().isEmpty ? null : values[0].trim(); 
-          widget.module._resolved = null; 
+        onConfirm: (values) async {
+        final link = values[0].trim();
+        if (link.isEmpty) {
+          return;
+        }
+
+        final accepted = await popupImageSwapper(
+          context,
+          title: 'Nova imagem carregada por link',
+          currentImage: _currentImageProvider(),
+          finalImage: NetworkImage(link),
+        );
+        if (!accepted || !mounted) {
+          return;
+        }
+
+        setState(() {
+          _error = null;
+          widget.module._link = link;
+          widget.module._value = null;
+          widget.module._resolved = null;
+          _bytes = null;
         });
       }
     );
   }
 
-  Widget _preview() {
-    final fit = imageContain ? BoxFit.contain : BoxFit.cover;
+  ImageProvider<Object>? _currentImageProvider() {
     if (_bytes != null) {
-      return Image.memory(_bytes!, fit: fit);
+      return MemoryImage(_bytes!);
     }
-    
+
     final uri = widget.module.initialArtUri;
-    
+
     if (uri == null) {
-      return const Icon(Icons.music_note, size: 38);
+      return null;
     }
     if (uri.scheme == 'file') {
-      return Image.file(File(uri.toFilePath()), fit: fit);
+      return FileImage(File(uri.toFilePath()));
     }
     if (uri.scheme == 'http' || uri.scheme == 'https') {
-      return Image.network(uri.toString(), fit: fit);
+      return NetworkImage(uri.toString());
     }
-    
-    return const Icon(Icons.music_note, size: 38);
+
+    return null;
   }
 
   Widget _actionButton({
@@ -222,6 +244,8 @@ class _ImageSelectionWidgetState extends State<_ImageSelectionWidget> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final currentImage = _currentImageProvider();
+    final imageFit = imageContain ? BoxFit.contain : BoxFit.cover;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -237,15 +261,13 @@ class _ImageSelectionWidgetState extends State<_ImageSelectionWidget> {
           ClipRRect(
             borderRadius: BorderRadius.circular(8), 
             child: GestureDetector(
-              onTap: () {
-                setState(() {
-                  imageContain = !imageContain;
-                });
-              },
+              onTap: () => setState(() => imageContain = !imageContain),
               child: SizedBox(
                 width: 170,
                 height: 170,
-                child: _preview(),
+                child: currentImage == null
+                    ? const Icon(Icons.music_note, size: 38)
+                    : Image(image: currentImage, fit: imageFit),
               ),
             )
           ),
