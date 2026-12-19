@@ -2,10 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:musync_and/helpers/menu_helper.dart';
-import 'popup_modules/popup_module.dart';
-
-export 'popup_modules/input_text_popup_module.dart';
-export 'popup_modules/popup_module.dart';
+import 'package:musync_and/widgets/popup/popup_modules/popup_module.dart';
 
 Future<bool> popupAdd(
   BuildContext context, {

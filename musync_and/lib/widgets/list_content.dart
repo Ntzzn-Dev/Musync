@@ -11,14 +11,15 @@ import 'package:musync_and/services/playlists.dart';
 import 'package:musync_and/helpers/artwork_helper.dart';
 import 'package:musync_and/themes.dart';
 import 'package:musync_and/helpers/menu_helper.dart';
-import 'package:musync_and/widgets/popup_option.dart';
-import 'package:musync_and/widgets/popup_add.dart';
-import 'package:musync_and/widgets/popup_confirm.dart';
-import 'package:musync_and/widgets/popup_list.dart';
+import 'package:musync_and/widgets/popup/popup_add.dart';
 import 'package:collection/collection.dart';
+import 'package:musync_and/widgets/popup/popup_confirm.dart';
+import 'package:musync_and/widgets/popup/popup_list.dart';
+import 'package:musync_and/widgets/popup/popup_modules/input_image_popup_module.dart';
+import 'package:musync_and/widgets/popup/popup_modules/input_text_popup_module.dart';
+import 'package:musync_and/widgets/popup/popup_option.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:musync_and/widgets/popup_modules/input_image_popup_module.dart';
 
 class ListContent extends StatefulWidget {
   final List<MediaItem> songsNow;
@@ -337,7 +338,7 @@ class _ListContentState extends ListContentState {
   }
 
   void showSpec(MediaItem item) {
-    showPopupList(
+    popupList(
       context,
       item.title,
       [

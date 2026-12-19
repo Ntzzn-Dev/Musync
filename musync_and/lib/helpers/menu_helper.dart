@@ -8,9 +8,10 @@ import 'package:musync_and/helpers/database_helper.dart';
 import 'package:musync_and/helpers/download_helper.dart';
 import 'package:musync_and/services/playlists.dart';
 import 'package:musync_and/themes.dart';
-import 'package:musync_and/widgets/popup_add.dart';
-import 'package:musync_and/widgets/popup_info.dart';
-import 'package:musync_and/widgets/popup_list.dart';
+import 'package:musync_and/widgets/popup/popup_add.dart';
+import 'package:musync_and/widgets/popup/popup_info.dart';
+import 'package:musync_and/widgets/popup/popup_list.dart';
+import 'package:musync_and/widgets/popup/popup_modules/input_text_popup_module.dart';
 
 List<Widget> reorderMenu({
   required ModeOrderEnum modeAtual,
@@ -388,7 +389,7 @@ Widget downloadVisualizerMenu({required void Function() onFinalize}) {
         case DownloadStates.downloading:
           return ElevatedButton(
             onPressed: () async {
-              showPopupList(
+              popupList(
                 context,
                 'Fazendo Downloads ',
                 [
@@ -440,7 +441,7 @@ Widget downloadVisualizerMenu({required void Function() onFinalize}) {
         case DownloadStates.finished:
           return ElevatedButton(
             onPressed: () async {
-              showPopupInfo(
+              popupInfo(
                 context,
                 title: 'Downloads finalizados!',
                 message: 'Suas músicas foram baixadas com sucesso.',

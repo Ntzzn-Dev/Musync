@@ -9,10 +9,11 @@ import 'package:musync_and/pages/swipe_page.dart';
 import 'package:musync_and/services/playlists.dart';
 import 'package:musync_and/services/folder_visibility.dart';
 import 'package:musync_and/themes.dart';
-import 'package:musync_and/widgets/popup_option.dart';
-import 'package:musync_and/widgets/popup_add.dart';
-import 'package:musync_and/widgets/popup_confirm.dart';
-import 'package:musync_and/widgets/popup_info.dart';
+import 'package:musync_and/widgets/popup/popup_confirm.dart';
+import 'package:musync_and/widgets/popup/popup_info.dart';
+import 'package:musync_and/widgets/popup/popup_modules/input_text_popup_module.dart';
+import 'package:musync_and/widgets/popup/popup_option.dart';
+import 'package:musync_and/widgets/popup/popup_add.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:musync_and/widgets/letreiro.dart';
 
@@ -327,7 +328,7 @@ class _ListPlaylistState extends State<ListPlaylist> {
                 });
                 if (wasMain) widget.trocaDeMain?.call('/Todas');
 
-                showPopupInfo(
+                popupInfo(
                   context,
                   title: 'Pasta ocultada',
                   message: 'As músicas da pasta ${folder.name} não serão carregadas na '

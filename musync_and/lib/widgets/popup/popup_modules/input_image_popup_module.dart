@@ -4,7 +4,9 @@ import 'package:audiotags/audiotags.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
-import 'package:musync_and/widgets/popup_add.dart';
+import 'package:musync_and/widgets/popup/popup_add.dart';
+import 'package:musync_and/widgets/popup/popup_modules/input_text_popup_module.dart';
+import 'package:musync_and/widgets/popup/popup_modules/popup_module.dart';
 import 'package:path_provider/path_provider.dart';
 
 class ImageSelection {

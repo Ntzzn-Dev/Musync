@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-void showPopupInfo(
+void popupInfo(
   BuildContext context, {
   required String title,
   required String message,

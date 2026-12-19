@@ -7,8 +7,8 @@ import 'package:musync_and/helpers/update_helper.dart';
 import 'package:musync_and/services/app_updater.dart';
 import 'package:musync_and/services/folder_visibility.dart';
 import 'package:musync_and/themes.dart';
-import 'package:musync_and/widgets/popup_confirm.dart';
-import 'package:musync_and/widgets/popup_info.dart';
+import 'package:musync_and/widgets/popup/popup_confirm.dart';
+import 'package:musync_and/widgets/popup/popup_info.dart';
 import 'package:intl/intl.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -464,7 +464,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                         );
                                         switch (index) {
                                           case 0:
-                                            showPopupInfo(
+                                            popupInfo(
                                               context,
                                               title: 'Modo Economia!',
                                               message:
@@ -474,7 +474,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                             );
                                             break;
                                           case 1:
-                                            showPopupInfo(
+                                            popupInfo(
                                               context,
                                               title: 'Modo Balanceado!',
                                               message:
@@ -483,7 +483,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                             );
                                             break;
                                           case 2:
-                                            showPopupInfo(
+                                            popupInfo(
                                               context,
                                               title: 'Modo Performance!',
                                               message:
@@ -493,7 +493,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                             );
                                             break;
                                         }
-                                        showPopupInfo(
+                                        popupInfo(
                                           context,
                                           title: 'Aviso!',
                                           message:

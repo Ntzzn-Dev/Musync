@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:musync_and/dtos/exception/install_permission_required.dart';
 import 'package:musync_and/services/app_updater.dart';
-import 'package:musync_and/widgets/popup_choice.dart';
+import 'package:musync_and/widgets/popup/popup_choice.dart';
 
 Future<void> checkForUpdates(
   BuildContext context, {
@@ -18,7 +18,7 @@ Future<void> checkForUpdates(
       return;
     }
 
-    final shouldInstall = await showPopupChoiceDialog(
+    final shouldInstall = await popupChoiceDialog(
       context,
       title: 'Musync ${release.version} disponível',
       message: '${release.notes.trim().isEmpty

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-Future<bool> showPopupChoiceDialog(
+Future<bool> popupChoiceDialog(
   BuildContext context, {
   required String title,
   required String message,

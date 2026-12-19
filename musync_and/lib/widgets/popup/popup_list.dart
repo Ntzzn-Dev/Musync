@@ -28,7 +28,7 @@ class InfoLabelSpecs {
   InfoLabelSpecs({required this.info, required this.value});
 }
 
-Future<void> showPopupList(
+Future<void> popupList(
   BuildContext context,
   String label,
   List<InfoItem> values,
