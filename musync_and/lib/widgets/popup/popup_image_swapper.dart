@@ -1,59 +1,87 @@
-import 'package:flutter/material.dart';
+import 'dart:typed_data';
 
-Future<bool> popupImageSwapper(
+import 'package:flutter/material.dart';
+import 'package:musync_and/services/image_crop_canvas.dart';
+
+Future<Uint8List?> popupImageSwapper(
   BuildContext context, {
   required ImageProvider<Object>? currentImage,
-  required ImageProvider<Object> finalImage,
+  required Uint8List finalImageBytes,
   String title = 'Trocar imagem',
-}) async {
-  return await showDialog<bool>(
+}) {
+  return showDialog<Uint8List>(
     context: context,
-    builder: (dialogContext) => _ImageSwapperDialog(
+    builder: (_) => _ImageSwapperDialog(
       title: title,
       currentImage: currentImage,
-      finalImage: finalImage,
+      finalImageBytes: finalImageBytes,
     ),
-  ) ?? false;
+  );
 }
 
 class _ImageSwapperDialog extends StatefulWidget {
   const _ImageSwapperDialog({
     required this.title,
     required this.currentImage,
-    required this.finalImage,
+    required this.finalImageBytes,
   });
 
   final String title;
   final ImageProvider<Object>? currentImage;
-  final ImageProvider<Object> finalImage;
+  final Uint8List finalImageBytes;
 
   @override
   State<_ImageSwapperDialog> createState() => _ImageSwapperDialogState();
 }
 
 class _ImageSwapperDialogState extends State<_ImageSwapperDialog> {
-  late bool _compress = false;
-  late bool _pixelate = false;
-  bool imageContain = false;
+  final _cropCanvasKey = GlobalKey<ImageCropCanvasState>();
+  bool _squareCrop = false;
+  bool _isProcessing = false;
+  String? _processingError;
 
   Widget _imageFrame(ImageProvider<Object>? image) {
-    final fit = imageContain ? BoxFit.contain : BoxFit.cover;
     return ClipRRect(
       borderRadius: BorderRadius.circular(8),
-      child: GestureDetector(
-        onTap: () => setState(() => imageContain = !imageContain),
-        child: SizedBox(
-          width: 250,
-          height: 150,
-          child: ColoredBox(
-            color: Theme.of(context).colorScheme.primaryContainer,
-            child: image == null
-                ? const Center(child: Icon(Icons.music_note, size: 38))
-                : Image(image: image, fit: fit),
-          ),
+      child:SizedBox(
+        width: 250,
+        height: 150,
+        child: ColoredBox(
+          color: Theme.of(context).colorScheme.primaryContainer,
+          child: image == null
+              ? const Center(child: Icon(Icons.music_note, size: 38))
+              : Image(image: image, fit: BoxFit.contain),
         ),
       ),
     );
+  }
+
+  Future<void> _confirm() async {
+    if (_isProcessing) {
+      return;
+    }
+
+    setState(() {
+      _isProcessing = true;
+      _processingError = null;
+    });
+    try {
+      final imageBytes =
+          await _cropCanvasKey.currentState?.cropImage() ?? widget.finalImageBytes;
+
+      if (mounted) {
+        Navigator.of(context).pop(imageBytes);
+      }
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _isProcessing = false;
+        _processingError = 'Não foi possível processar a imagem: $error';
+      });
+    }
   }
 
   @override
@@ -75,20 +103,25 @@ class _ImageSwapperDialogState extends State<_ImageSwapperDialog> {
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Icon(Icons.arrow_downward, color: theme.colorScheme.primary),
             ),
-            _imageFrame(widget.finalImage),
+            ImageCropCanvas(
+              key: _cropCanvasKey,
+              imageBytes: widget.finalImageBytes,
+              squareAspect: _squareCrop,
+            ),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Compactar'),
-              value: _compress,
-              onChanged: (value) => setState(() => _compress = value),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
               title: const Text('Quadricular'),
-              value: _pixelate,
-              onChanged: (value) => setState(() => _pixelate = value),
+              value: _squareCrop,
+              onChanged: _isProcessing
+                  ? null
+                  : (value) => setState(() => _squareCrop = value),
             ),
+            if (_processingError != null)
+              Text(
+                _processingError!,
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
           ],
         ),
       ),
@@ -96,13 +129,23 @@ class _ImageSwapperDialogState extends State<_ImageSwapperDialog> {
       actionsAlignment: MainAxisAlignment.spaceBetween,
       actions: [
         ElevatedButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _isProcessing
+              ? null
+              : () => Navigator.of(context).pop(null),
           style: TextButton.styleFrom(foregroundColor: Colors.red),
-          child: const Text('Cancelar'),
+          child: const Text('Reverter'),
         ),
         ElevatedButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Confirmar'),
+          onPressed: _isProcessing
+              ? null
+              : _confirm,
+          child: _isProcessing
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Confirmar'),
         ),
       ],
     );

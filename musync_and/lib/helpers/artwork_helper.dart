@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:http/http.dart' as http;
+import 'package:mime/mime.dart' show lookupMimeType;
 import 'package:on_audio_query/on_audio_query.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -12,6 +13,9 @@ class ArtworkHelper {
   static final OnAudioQuery _onAudioQuery = OnAudioQuery();
   static final Map<int, Future<Uint8List?>> _artworkCache = {};
   static final Map<int, Future<Uri?>> _artUriCache = {};
+
+  static String? mimeTypeForImage(Uint8List bytes, [String? fallback]) =>
+      lookupMimeType('', headerBytes: bytes) ?? fallback;
 
   static Future<Uint8List?> loadArtwork(int songId) =>
       _artworkCache.putIfAbsent(

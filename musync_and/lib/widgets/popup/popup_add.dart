@@ -43,19 +43,31 @@ Future<bool> popupAdd(
           ),
           ElevatedButton(
             onPressed: () async {
+              final navigator = Navigator.of(dialogContext);
               var valid = true;
+
               for (var i = 0; i < modules.length; i++) {
                 errors[i] = !await modules[i].validateAsync();
                 valid = valid && !errors[i];
               }
+
+              if (!dialogContext.mounted) {
+                return;
+              }
+
               setState(() {});
+
               if (!valid) {
                 showSnack('Corrija os campos', dialogContext);
                 return;
               }
+
               final values = modules.map((module) => module.value).toList();
               await onConfirm?.call(values);
-              Navigator.of(dialogContext).pop(true);
+
+              if (dialogContext.mounted && navigator.mounted) {
+                navigator.pop(true);
+              }
             },
             child: const Text('Confirmar'),
           ),

@@ -4,6 +4,7 @@ import 'package:audiotags/audiotags.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:musync_and/helpers/artwork_helper.dart';
 import 'package:musync_and/widgets/popup/popup_add.dart';
 import 'package:musync_and/widgets/popup/popup_image_swapper.dart';
 import 'package:musync_and/widgets/popup/popup_modules/input_text_popup_module.dart';
@@ -11,11 +12,9 @@ import 'package:musync_and/widgets/popup/popup_modules/popup_module.dart';
 import 'package:path_provider/path_provider.dart';
 
 class ImageSelection {
-  const ImageSelection.local(this.bytes, this.mimeType) : url = null;
-  const ImageSelection.link(this.url) : bytes = null, mimeType = null;
+  const ImageSelection(this.bytes, this.mimeType);
 
-  final Uint8List? bytes;
-  final String? url;
+  final Uint8List bytes;
   final String? mimeType;
 }
 
@@ -33,33 +32,21 @@ class InputImageModule extends PopupModule<ResolvedImageSelection?> {
   final String query;
   final String songId;
   final Uri? initialArtUri;
-  ImageSelection? _value;
-  String? _link;
-  ResolvedImageSelection? _resolved;
+  ImageSelection? _imageSelection;
+  ResolvedImageSelection? _value;
   String? _resolveError;
 
   @override
-  ResolvedImageSelection? get value => _resolved;
-
-  ImageSelection? get _selection => _value ?? (_link == null ? null : ImageSelection.link(_link!));
+  ResolvedImageSelection? get value => _value;
 
   Future<ResolvedImageSelection?> _resolve(String songId) async {
-    final selected = _selection;
+    final selected = _imageSelection;
     if (selected == null) {
       return null;
     }
     
-    var bytes = selected.bytes;
-    String? contentType = selected.mimeType;
-    
-    if (bytes == null) {
-      final response = await http.get(Uri.parse(selected.url!));
-      if (response.statusCode != 200 || response.bodyBytes.isEmpty) {
-        throw Exception('Não foi possível baixar a imagem da capa.');
-      }
-      bytes = response.bodyBytes;
-      contentType = response.headers['content-type'];
-    }
+    final bytes = selected.bytes;
+    final contentType = selected.mimeType;
     
     final directory = await getApplicationDocumentsDirectory();
     final extension = contentType?.toLowerCase().contains('png') == true ? 'png' : 'jpg';
@@ -75,18 +62,7 @@ class InputImageModule extends PopupModule<ResolvedImageSelection?> {
   }
 
   @override
-  bool validate() {
-    final selected = _selection;
-    if (selected?.url == null) {
-      return true;
-    }
-    
-    final uri = Uri.tryParse(selected!.url!);
-    
-    return uri != null 
-        && (uri.scheme == 'https' || uri.scheme == 'http') 
-        && uri.host.isNotEmpty;
-  }
+  bool validate() => true;
 
   @override
   Future<bool> validateAsync() async {
@@ -95,7 +71,7 @@ class InputImageModule extends PopupModule<ResolvedImageSelection?> {
     }
     
     try {
-      _resolved = await _resolve(songId);
+      _value = await _resolve(songId);
       _resolveError = null;
       return true;
     } catch (error) {
@@ -132,21 +108,26 @@ class _ImageSelectionWidgetState extends State<_ImageSelectionWidget> {
       final result = await _channel.invokeMapMethod<String, dynamic>('pickImage');
       final data = result?['bytes'];
       if (data is Uint8List && mounted) {
-        final accepted = await popupImageSwapper(
+        final selectedBytes = await popupImageSwapper(
           context,
           title: 'Nova imagem carregada do armazenamento',
           currentImage: _currentImageProvider(),
-          finalImage: MemoryImage(data),
+          finalImageBytes: data,
         );
-        if (!accepted || !mounted) {
+        if (selectedBytes == null || !mounted) {
           return;
         }
 
         setState(() {
-          _bytes = data;
+          _bytes = selectedBytes;
           _error = null;
-          widget.module._value = ImageSelection.local(data, result?['mimeType'] as String?);
-          widget.module._link = null;
+          widget.module._imageSelection = ImageSelection(
+            selectedBytes,
+            ArtworkHelper.mimeTypeForImage(
+              selectedBytes,
+              result?['mimeType'] as String?,
+            ),
+          );
         });
       }
     } on PlatformException catch (error) {
@@ -160,8 +141,8 @@ class _ImageSelectionWidgetState extends State<_ImageSelectionWidget> {
       if (mounted) {
         setState(() {
           _bytes = null;
+          widget.module._imageSelection = null;
           widget.module._value = null;
-          widget.module._resolved = null;
         });
       }
     } on PlatformException catch (error) {
@@ -180,23 +161,36 @@ class _ImageSelectionWidgetState extends State<_ImageSelectionWidget> {
           return;
         }
 
-        final accepted = await popupImageSwapper(
-          context,
-          title: 'Nova imagem carregada por link',
-          currentImage: _currentImageProvider(),
-          finalImage: NetworkImage(link),
-        );
-        if (!accepted || !mounted) {
-          return;
-        }
+        try {
+          final response = await http.get(Uri.parse(link));
+          if (response.statusCode != 200 || response.bodyBytes.isEmpty) {
+            throw Exception('Não foi possível baixar a imagem da capa.');
+          }
 
-        setState(() {
-          _error = null;
-          widget.module._link = link;
-          widget.module._value = null;
-          widget.module._resolved = null;
-          _bytes = null;
-        });
+          final selectedBytes = await popupImageSwapper(
+            context,
+            title: 'Nova imagem carregada por link',
+            currentImage: _currentImageProvider(),
+            finalImageBytes: response.bodyBytes,
+          );
+          if (selectedBytes == null || !mounted) {
+            return;
+          }
+
+          setState(() {
+            _bytes = selectedBytes;
+            _error = null;
+            widget.module._imageSelection = ImageSelection(
+              selectedBytes,
+              ArtworkHelper.mimeTypeForImage(
+                selectedBytes,
+                response.headers['content-type'],
+              ),
+            );
+          });
+        } catch (error) {
+          if (mounted) setState(() => _error = error.toString());
+        }
       }
     );
   }
