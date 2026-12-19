@@ -17,10 +17,11 @@ class ArtworkHelper {
   static String? mimeTypeForImage(Uint8List bytes, [String? fallback]) =>
       lookupMimeType('', headerBytes: bytes) ?? fallback;
 
-  static Future<Uint8List?> loadArtwork(int songId) =>
-      _artworkCache.putIfAbsent(
+  static Future<Uint8List?> loadArtwork(int songId) async {
+    try {
+      final cached = await _artworkCache.putIfAbsent(
         songId,
-        () => _onAudioQuery.queryArtwork(
+        () async => _onAudioQuery.queryArtwork(
           songId,
           ArtworkType.AUDIO,
           size: 1000,
@@ -28,10 +29,26 @@ class ArtworkHelper {
         ),
       );
 
-  static Future<Uri?> resolveArtUri(int songId) =>
-      _artUriCache.putIfAbsent(songId, () async {
+      if (cached == null || cached.isEmpty) {
+        _artworkCache.remove(songId);
+        _artUriCache.remove(songId);
+      }
+      return cached;
+    } catch (_) {
+      _artworkCache.remove(songId);
+      _artUriCache.remove(songId);
+      rethrow;
+    }
+  }
+
+  static Future<Uri?> resolveArtUri(int songId) async {
+    try {
+      return await _artUriCache.putIfAbsent(songId, () async {
         final bytes = await loadArtwork(songId);
-        if (bytes == null || bytes.isEmpty) return null;
+        if (bytes == null || bytes.isEmpty) {
+          _artUriCache.remove(songId);
+          return null;
+        }
 
         final path = '${(await getTemporaryDirectory()).path}/$songId.jpg';
         final file = File(path);
@@ -42,6 +59,11 @@ class ArtworkHelper {
 
         return Uri.file(path);
       });
+    } catch (_) {
+      _artUriCache.remove(songId);
+      rethrow;
+    }
+  }
 
   static Future<MediaItem> withArtUri(MediaItem item) async {
     final songId = item.extras?['songId'];

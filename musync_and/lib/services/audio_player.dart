@@ -348,6 +348,10 @@ class MusyncAudioHandler extends BaseAudioHandler
           final resolved = await ArtworkHelper.withArtUri(song);
           if (resolved.artUri != null) {
             actlist.updateMediaItem(resolved);
+            if (mediaItem.value?.id == resolved.id) {
+              mediaItem.add(resolved);
+              musyncMediaUpdateNotifier.notifyMediaChanged(resolved);
+            }
           }
         } catch (error, stackTrace) {
           log('Erro ao resolver capa da música ${song.title}: $error', stackTrace: stackTrace);
