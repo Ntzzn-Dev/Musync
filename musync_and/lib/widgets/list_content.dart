@@ -1,6 +1,7 @@
 import 'dart:developer';
 import 'dart:io';
 import 'package:audio_service/audio_service.dart';
+import 'package:audiotags/audiotags.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:musync_and/helpers/enum_helpers.dart';
@@ -219,6 +220,14 @@ class _ListContentState extends ListContentState {
                     'trackArtist': valores[2],
                     'album': valores[3],
                     'genre': valores[4],
+                    if (resolvedImage != null)
+                      'pictures': [
+                        Picture(
+                          pictureType: PictureType.coverFront,
+                          mimeType: resolvedImage.mimeType,
+                          bytes: resolvedImage.bytes,
+                        ),
+                      ],
                   });
 
                   int indexSongAll = mscAudPl.actlist.songsAll.indexWhere(

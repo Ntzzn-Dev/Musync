@@ -44,8 +44,6 @@ class _SwipePageState extends State<SwipePage>
     songs = List.from(widget.songsToPlaylist);
     playlistEmUso = widget.playlistInicial;
 
-    recreateSongs();
-
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 250),
@@ -72,22 +70,42 @@ class _SwipePageState extends State<SwipePage>
     _preloadNextArts();
   }
 
-  Future<void> recreateSongs() async {
-    final newsongs = await playlistEmUso.findMusics();
-    songs = List.from(
-      mscAudPl.actlist.songsAll
-          .where((song) => !newsongs.contains(song))
-          .toList(),
-    );
+  Future<void> updateQueueForPlaylistChange() async {
+    final currentSong = songs.isEmpty ? null : songs.first;
+    final playlistSongs = await playlistEmUso.findMusics();
+    final availableSongs = mscAudPl.actlist.songsAll
+        .where((song) => playlistSongs.contains(song))
+        .toList();
 
-    songs.shuffle();
+    availableSongs.shuffle();
 
+    final keepCurrentSong = currentSong != null && !playlistSongs.contains(currentSong);
+    final refreshedQueue = availableSongs
+        .where((song) => song.id != currentSong?.id)
+        .toList();
+    if (keepCurrentSong) {
+      refreshedQueue.insert(0, currentSong);
+    }
+
+    setState(() {
+      songs = refreshedQueue;
+      _animation = null;
+      position = Offset.zero;
+      angle = 0;
+      isAnimating = false;
+    });
+
+    _controller.reset();
     _preloadNextArts();
-
-    initAud();
+    await initAud();
   }
 
   Future<void> initAud() async {
+    if (songs.isEmpty) {
+      await audSwipe.stop();
+      return;
+    }
+
     final src = ProgressiveAudioSource(Uri.parse(songs.first.id));
     await audSwipe.stop();
     await audSwipe.setAudioSource(src);
@@ -129,7 +147,7 @@ class _SwipePageState extends State<SwipePage>
     final screenSize = MediaQuery.of(context).size;
 
     if (songs.isEmpty) {
-      return const Scaffold(body: Center(child: Text("Sem mais pessoas")));
+      return const Scaffold(body: Center(child: Text("Lista vazia")));
     }
 
     return Scaffold(
@@ -233,7 +251,7 @@ class _SwipePageState extends State<SwipePage>
                         setState(() {
                           playlistEmUso = pl;
                         });
-                        recreateSongs();
+                        await updateQueueForPlaylistChange();
                       }
                     },
                   ),

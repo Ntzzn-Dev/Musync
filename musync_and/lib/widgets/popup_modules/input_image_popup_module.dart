@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:audiotags/audiotags.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
@@ -18,8 +19,11 @@ class ImageSelection {
 }
 
 class ResolvedImageSelection {
-  const ResolvedImageSelection({required this.artUri});
+  const ResolvedImageSelection({required this.artUri, required this.bytes, required this.mimeType});
+
   final Uri artUri;
+  final Uint8List bytes;
+  final MimeType mimeType;
 }
 
 class InputImageModule extends PopupModule<ResolvedImageSelection?> {
@@ -63,6 +67,8 @@ class InputImageModule extends PopupModule<ResolvedImageSelection?> {
     
     return ResolvedImageSelection(
       artUri: Uri.file(file.path),
+      bytes: bytes,
+      mimeType: extension == 'png' ? MimeType.png : MimeType.jpeg,
     );
   }
 

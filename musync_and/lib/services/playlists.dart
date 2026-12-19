@@ -96,7 +96,7 @@ class Playlists {
         discNumber: (newData['discNumber'] ?? oldTag?.discNumber) ?? 0,
         discTotal: (newData['discTotal'] ?? oldTag?.discTotal) ?? 0,
         duration: (newData['duration'] ?? oldTag?.duration) ?? 0,
-        pictures: (newData['pictures'] ?? oldTag?.pictures) ?? [],
+        pictures: newData['pictures'] as List<Picture>? ?? (oldTag?.pictures ?? <Picture>[]),
       );
 
       await AudioTags.write(filePath, tag);
