@@ -337,7 +337,7 @@ class _ListContentState extends ListContentState {
     await _loadUpSlices();
   }
 
-  void showSpec(MediaItem item) {
+  void showSpec(MediaItem item) async {
     popupList(
       context,
       item.title,
@@ -346,6 +346,7 @@ class _ListContentState extends ListContentState {
         InfoItem(info: 'Artista', value: item.artist ?? 'Artista desconhecido'),
         InfoItem(info: 'Album', value: item.album ?? 'Sem album'),
         InfoItem(info: 'Duração', value: formatDuration(item.duration!, true)),
+        InfoItem(info: 'Tamanho', value: await _checkSize(item)),
         InfoItem(info: 'Caminho', value: item.extras?['path']),
         InfoItem(
           info: 'Data',
@@ -359,6 +360,34 @@ class _ListContentState extends ListContentState {
         value: InfoLabel(name: 'Valor', flex: 3, centralize: true, bold: false),
       ),
     );
+  }
+
+  Future<String> _checkSize(MediaItem item) async {
+    final path = item.extras?['path'];
+    if (path is String && path.isNotEmpty) {
+      try {
+        final file = File(path);
+        if (await file.exists()) {
+          return _formatFileSize(await file.length());
+        }
+      } catch (error) {
+        log('Não foi possível obter o tamanho do arquivo: $error');
+      }
+    }
+    return 'Indisponível';
+  }
+
+  String _formatFileSize(int bytes) {
+    if (bytes < 1024) {
+      return '$bytes B';
+    }
+    if (bytes < 1024 * 1024) {
+      return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    }
+    if (bytes < 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
+    }
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
   }
 
   Future<void> deletarMusica(MediaItem item) async {

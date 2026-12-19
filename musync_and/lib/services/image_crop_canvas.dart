@@ -58,7 +58,7 @@ class ImageCropCanvasState extends State<ImageCropCanvas> {
       return null;
     }
 
-    return ImageCropUtils.cropToPng(
+    return ImageCropUtils.cropToJpeg(
       image,
       _cropRect ?? ImageCropUtils.fullImage(image),
     );
@@ -136,7 +136,7 @@ class ImageCropCanvasState extends State<ImageCropCanvas> {
               top: imageOrigin.dy,
               width: imageSize.width,
               height: imageSize.height,
-              child: Image(image: MemoryImage(widget.imageBytes), fit: BoxFit.fill),
+              child: RawImage(image: image, fit: BoxFit.fill),
             ),
             Positioned.fill(
               child: CustomPaint(painter: _CropOverlayPainter(cropRect: canvasCrop)),

@@ -4,18 +4,16 @@ import 'package:audiotags/audiotags.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
-import 'package:musync_and/helpers/artwork_helper.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:musync_and/widgets/popup/popup_add.dart';
 import 'package:musync_and/widgets/popup/popup_image_swapper.dart';
 import 'package:musync_and/widgets/popup/popup_modules/input_text_popup_module.dart';
 import 'package:musync_and/widgets/popup/popup_modules/popup_module.dart';
-import 'package:path_provider/path_provider.dart';
 
 class ImageSelection {
-  const ImageSelection(this.bytes, this.mimeType);
+  const ImageSelection(this.bytes);
 
   final Uint8List bytes;
-  final String? mimeType;
 }
 
 class ResolvedImageSelection {
@@ -46,18 +44,15 @@ class InputImageModule extends PopupModule<ResolvedImageSelection?> {
     }
     
     final bytes = selected.bytes;
-    final contentType = selected.mimeType;
-    
     final directory = await getApplicationDocumentsDirectory();
-    final extension = contentType?.toLowerCase().contains('png') == true ? 'png' : 'jpg';
     final revision = DateTime.now().microsecondsSinceEpoch;
-    final file = File('${directory.path}/cover_${songId.hashCode}_$revision.$extension');
+    final file = File('${directory.path}/cover_${songId.hashCode}_$revision.jpg');
     await file.writeAsBytes(bytes, flush: true);
     
     return ResolvedImageSelection(
       artUri: Uri.file(file.path),
       bytes: bytes,
-      mimeType: extension == 'png' ? MimeType.png : MimeType.jpeg,
+      mimeType: MimeType.jpeg,
     );
   }
 
@@ -121,13 +116,7 @@ class _ImageSelectionWidgetState extends State<_ImageSelectionWidget> {
         setState(() {
           _bytes = selectedBytes;
           _error = null;
-          widget.module._imageSelection = ImageSelection(
-            selectedBytes,
-            ArtworkHelper.mimeTypeForImage(
-              selectedBytes,
-              result?['mimeType'] as String?,
-            ),
-          );
+          widget.module._imageSelection = ImageSelection(selectedBytes);
         });
       }
     } on PlatformException catch (error) {
@@ -180,13 +169,7 @@ class _ImageSelectionWidgetState extends State<_ImageSelectionWidget> {
           setState(() {
             _bytes = selectedBytes;
             _error = null;
-            widget.module._imageSelection = ImageSelection(
-              selectedBytes,
-              ArtworkHelper.mimeTypeForImage(
-                selectedBytes,
-                response.headers['content-type'],
-              ),
-            );
+            widget.module._imageSelection = ImageSelection(selectedBytes);
           });
         } catch (error) {
           if (mounted) setState(() => _error = error.toString());
