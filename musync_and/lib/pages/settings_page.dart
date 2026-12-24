@@ -8,7 +8,7 @@ import 'package:musync_and/services/app_updater.dart';
 import 'package:musync_and/services/folder_visibility.dart';
 import 'package:musync_and/themes.dart';
 import 'package:musync_and/widgets/popup/popup_confirm.dart';
-import 'package:musync_and/widgets/popup/popup_info.dart';
+import 'package:musync_and/widgets/popup/popup_info.dart' as info;
 import 'package:intl/intl.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -70,13 +70,14 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  void save() async {
+  Future<void> save() async {
     await PreferencesHelper.setDefaultYtbPlaylist(_playlistDefault.text);
     await PreferencesHelper.setDownloadDirectory(_dirDownload.text);
     await PreferencesHelper.setEnergyMode(modeBattery.value.indexWhere((v) => v));
 
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("Preferencias salvas")),
+      SnackBar(content: Text('Preferências salvas.')),
     );
   }
 
@@ -457,43 +458,44 @@ class _SettingsPageState extends State<SettingsPage> {
                                     return ToggleButtons(
                                       direction: Axis.vertical,
                                       isSelected: selectedModes,
-                                      onPressed: (index) {
+                                      onPressed: (index) async {
                                         modeBattery.value = List.generate(
                                           3,
                                           (i) => i == index,
                                         );
                                         switch (index) {
                                           case 0:
-                                            popupInfo(
+                                            await info.popupInfo(
                                               context,
                                               title: 'Modo Economia!',
                                               message:
-                                                  'O aplicativo não roda em segundo plano, então caso fique um tempo sem usar, o proprio android vai matar o processo.',
+                                                  'Enquanto a música toca, o serviço permanece ativo. Ao pausar, ele sai do primeiro plano e o Android pode encerrar o aplicativo para economizar bateria.',
                                               icon: Icons.battery_saver_outlined,
                                               iconBackground: Theme.of(context).colorScheme.tertiary,
                                             );
                                             break;
                                           case 1:
-                                            popupInfo(
+                                            await info.popupInfo(
                                               context,
                                               title: 'Modo Balanceado!',
                                               message:
-                                                  'O aplicativo fica rodando em segundo plano até 1 hora sem uso, depois disso ele permite que o android mate o processo a qualquer momento.',
+                                                  'Enquanto a música toca, o serviço permanece ativo. Ao pausar, ele continua em primeiro plano por até 1 hora; depois, o Musync encerra o serviço.',
                                               icon: Icons.battery_full_outlined,
                                             );
                                             break;
                                           case 2:
-                                            popupInfo(
+                                            await info.popupInfo(
                                               context,
                                               title: 'Modo Performance!',
                                               message:
-                                                  'O aplicativo roda em segundo plano até que seja manualmente fechado pelo usuário, podendo consumir mais bateria.',
+                                                  'O serviço continua em primeiro plano mesmo com a reprodução pausada, até você encerrá-lo. Isso pode consumir mais bateria.',
                                               icon: Icons.battery_charging_full_outlined,
                                               iconBackground: Theme.of(context).colorScheme.error,
                                             );
                                             break;
                                         }
-                                        popupInfo(
+                                        if (!context.mounted) return;
+                                        await info.popupInfo(
                                           context,
                                           title: 'Aviso!',
                                           message:

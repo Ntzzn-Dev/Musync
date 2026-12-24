@@ -13,20 +13,13 @@ Future<void> main() async {
 
   modoDeEnergia = await PreferencesHelper.getEnergyMode();
 
-  final conf =
-      modoDeEnergia != 0
-          ? AudioServiceConfig(
-            androidNotificationChannelId: 'com.nathandv.musync_and',
-            androidNotificationChannelName: 'mediaPlayback',
-            androidShowNotificationBadge: true,
-            androidStopForegroundOnPause: false,
-          )
-          : AudioServiceConfig(
-            androidNotificationChannelId: 'com.nathandv.musync_and',
-            androidNotificationChannelName: 'mediaPlayback',
-            androidShowNotificationBadge: true,
-            androidNotificationOngoing: true,
-          );
+  final conf = AudioServiceConfig(
+    androidNotificationChannelId: 'com.nathandv.musync_and',
+    androidNotificationChannelName: 'mediaPlayback',
+    androidShowNotificationBadge: true,
+    androidNotificationOngoing: false,
+    androidStopForegroundOnPause: modoDeEnergia == 0,
+  );
 
   mscAudPl = await AudioService.init(
     builder: () => MusyncAudioHandler(),

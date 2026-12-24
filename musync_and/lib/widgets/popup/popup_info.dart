@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-void popupInfo(
+Future<void> popupInfo(
   BuildContext context, {
   required String title,
   required String message,
   required IconData icon,
   Color? iconBackground,
-}) {
-  showDialog(
+}) async {
+  await showDialog<void>(
     context: context,
     barrierDismissible: true,
     builder: (dialogContext) {

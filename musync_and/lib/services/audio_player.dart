@@ -470,12 +470,12 @@ class MusyncAudioHandler extends BaseAudioHandler
   @override
   Future<void> play() async {
     _idleTimer?.cancel();
-    if (!audPl.playing) audPl.play();
+    if (!audPl.playing) await audPl.play();
   }
 
   @override
   Future<void> pause() async {
-    audPl.pause();
+    await audPl.pause();
     if (modoDeEnergia == 1) {
       _startIdleTimer();
     }
@@ -484,6 +484,7 @@ class MusyncAudioHandler extends BaseAudioHandler
   @override
   Future<void> stop() async {
     _idleTimer?.cancel();
+    await audPl.stop();
     await super.stop();
   }
 
@@ -569,33 +570,19 @@ class MusyncAudioHandler extends BaseAudioHandler
   static const Duration idleTimeout = Duration(hours: 1);
 
   void _startIdleTimer() {
-    log('[IDLE] Timer iniciado');
-
     _idleTimer?.cancel();
     _idleTimer = Timer(idleTimeout, () async {
-      log('[IDLE] Timer disparou');
 
-      final isPlaying = playbackState.value.playing;
-      log('[IDLE] isPlaying = $isPlaying');
+      final isPlaying = audPl.playing;
 
       if (!isPlaying) {
-        log('[IDLE] Encerrando serviço');
         await _shutdownService();
       }
     });
   }
 
   Future<void> _shutdownService() async {
-    log('[IDLE] shutdownService()');
-
     _idleTimer?.cancel();
-
-    playbackState.add(
-      playbackState.value.copyWith(
-        playing: false,
-        processingState: AudioProcessingState.idle,
-      ),
-    );
 
     await stop();
   }
