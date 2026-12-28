@@ -512,12 +512,59 @@ Todas as mudanças neste projeto serão documentadas aqui.
 ### version 6.8.9
 - Tratamento de referências a músicas que foram apagadas, evitando erros na lista e nas playlists.
 
+### version 6.8.10
+- Otimização da consulta de versão para reduzir chamadas à API do GitHub.
+
+### version 6.8.11
+- Inclusão de densidades para os ícones da notificação.
+
+### version 6.8.12
+- Desativação da página de download na versão release.
+
+### version 6.9.0
+- Adição do módulo de seleção de imagens e assinatura para debug e release.
+
+### version 6.9.1
+- Implementação da alteração de capa diretamente no arquivo de música e correções na persistência e seleção da faixa em destaque nas playlists.
+
+### version 6.9.2
+- Correção da reprodução ao trocar de playlist e da lista usada durante a troca.
+
+### version 6.9.3
+- Correção do carregamento de capas nas listas e na tela de atualização, com opção de ajuste do enquadramento.
+
+### version 6.9.4
+- Reestruturação dos popups.
+
+### version 6.9.5
+- Adição de uma etapa de preparação de imagens antes da edição e correção da atualização da capa após editar os dados novamente.
+
+### version 6.9.6
+- Adição de recorte de imagens ao editar capas de músicas.
+
+### version 6.9.7
+- Compactação de imagens e exibição do tamanho do arquivo no PopupInfo.
+
+### version 6.9.8
+- Correção do carregamento intermitente de capas no player da notificação.
+
+### version 6.9.9
+- Aprimoramento dos modos de energia.
+
+### version 6.9.10
+- Adição de auditoria para rastrear erros intermitentes no carregamento de imagens.
+
+### version 6.9.11
+- Auditoria assíncrona das capas da lista e da notificação, com controle de ativação por fluxo e exportação dos diagnósticos.
+
 ### TO FUTURE VERSIONS  
-+ Corrigir problemas de carregamento de imagens.  
++ Melhorar auditoria para pegar mais casos sem pesar a performance.
++ Refatorar local_auditor, muitas variaveis desnecessárias/complexas.
++ Refatorar 100% carregamento de imagens.
 + Remover tela de manutenção do download.  
 + Adicionar sign in na tela de download para evitar erro de bot.  
 + Refatorar o multi selection  
-+ Repensar conceito de setList dinamica.  
 
++ Repensar conceito de setList dinamica.  
 + Refatorar o musync_desktop por inteiro.  
 + Criar formato de fila dinamica, para guardar musicas, organização, tipo de reprodução de stack [aleatorio/repetir], agrupamento de musicas iguais / semelhantes [slowed/spedup] TO v6.0.  

@@ -4,4 +4,4 @@ import 'package:musync_and/audit/image_flow/image_loading_flow.dart';
 import 'local_auditor.dart';
 
 /// Register future audit flows here.
-final Auditor appAuditor = LocalAuditor({'images': ImageLoadingFlow()}, beforeExport: ImageInvestigator.drain);
+final Auditor appAuditor = LocalAuditor({AuditFlowIds.images: ImageLoadingFlow()}, beforeExport: ImageInvestigator.drain);

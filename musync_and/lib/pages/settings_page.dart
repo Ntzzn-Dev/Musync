@@ -11,7 +11,7 @@ import 'package:musync_and/services/app_updater.dart';
 import 'package:musync_and/services/folder_visibility.dart';
 import 'package:musync_and/themes.dart';
 import 'package:musync_and/audit/app_audit.dart';
-import 'package:musync_and/audit/image_flow/image_audit.dart';
+import 'package:musync_and/audit/auditor.dart';
 import 'package:musync_and/widgets/popup/popup_confirm.dart';
 import 'package:musync_and/widgets/popup/popup_info.dart' as info;
 import 'package:intl/intl.dart';
@@ -143,7 +143,8 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _setAudit(bool enabled) async {
     setState(() => _auditImage = enabled);
-    await ImageAudit.setEnabled(enabled);
+    appAuditor.setFlowEnabled(AuditFlowIds.images, enabled);
+    await PreferencesHelper.setAuditImage(enabled);
   }
 
   @override

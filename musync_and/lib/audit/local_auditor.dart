@@ -26,6 +26,7 @@ class LocalAuditor implements Auditor {
   final Map<String, AuditFlow> flows;
   final Future<Directory> Function()? directoryProvider;
   final Future<void> Function()? beforeExport;
+  final _disabledFlows = <String>{};
   LocalAuditor(this.flows, {this.directoryProvider, this.beforeExport});
 
   final _pending = <String, Queue<_WireEvent>>{};
@@ -41,8 +42,23 @@ class LocalAuditor implements Auditor {
   int _failures = 0;
 
   @override
+  bool isFlowEnabled(String flow) =>
+      flows.containsKey(flow) && !_disabledFlows.contains(flow);
+
+  @override
+  void setFlowEnabled(String flow, bool enabled) {
+    if (!flows.containsKey(flow)) return;
+    if (enabled) {
+      _disabledFlows.remove(flow);
+    } else {
+      _disabledFlows.add(flow);
+      _pending.remove(flow);
+    }
+  }
+
+  @override
   void record(AuditEvent event) {
-    if (!flows.containsKey(event.flow)) return;
+    if (!isFlowEnabled(event.flow)) return;
     try {
       final queue = _pending.putIfAbsent(event.flow, Queue.new);
       if (queue.length >= maxEventsPerFlow) queue.removeFirst();

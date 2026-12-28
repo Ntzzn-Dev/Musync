@@ -11,7 +11,13 @@ class AuditEvent {
     : time = DateTime.now().toUtc();
 }
 
+abstract final class AuditFlowIds {
+  static const images = 'images';
+}
+
 abstract interface class Auditor {
+  bool isFlowEnabled(String flow);
+  void setFlowEnabled(String flow, bool enabled);
   void record(AuditEvent event);
   Future<String> exportText();
 }

@@ -2,42 +2,22 @@ import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/painting.dart';
-import 'package:musync_and/helpers/preferences_helper.dart';
 
 import '../app_audit.dart';
 import '../auditor.dart';
 import 'image_investigator.dart';
 
 abstract final class ImageAudit {
-  static bool _enabled = true;
+  static const _flow = AuditFlowIds.images;
   static final _active = <String>{};
-  static final _cancelActive = <String, void Function()>{};
   static final _decoded = <String, DateTime>{};
-
-  static bool get enabled => _enabled;
-
-  static Future<void> initialize() async {
-    _enabled = await PreferencesHelper.getAuditImage();
-    ImageInvestigator.setEnabled(_enabled);
-  }
-
-  static Future<void> setEnabled(bool enabled) async {
-    _enabled = enabled;
-    ImageInvestigator.setEnabled(enabled);
-    if (!enabled) {
-      for (final cancel in List<void Function()>.of(_cancelActive.values)) {
-        cancel();
-      }
-    }
-    await PreferencesHelper.setAuditImage(enabled);
-  }
 
   static void observe(
     ImageProvider<Object> provider,
     MediaItem item,
     String source,
   ) {
-    if (!_enabled) return;
+    if (!appAuditor.isFlowEnabled(_flow)) return;
 
     final key = '$source:${item.id}:${provider.hashCode}';
     if (_active.length >= 64 && !_active.contains(key)) {
@@ -58,7 +38,6 @@ abstract final class ImageAudit {
         timer?.cancel();
         stream.removeListener(listener);
         _active.remove(key);
-        _cancelActive.remove(key);
       }
 
       listener = ImageStreamListener(
@@ -78,7 +57,6 @@ abstract final class ImageAudit {
       );
 
       timer = Timer(const Duration(seconds: 15), stop);
-      _cancelActive[key] = stop;
       stream.addListener(listener);
     } catch (error, stack) {
       _active.remove(key);
@@ -92,11 +70,11 @@ abstract final class ImageAudit {
     Object? error,
     StackTrace? stack,
   ]) {
-    if (!_enabled) return;
+    if (!appAuditor.isFlowEnabled(_flow)) return;
 
     if (error != null || action.endsWith('.error')) {
-      appAuditor.record(AuditEvent('images', action, data, error, stack));
+      appAuditor.record(AuditEvent(_flow, action, data, error, stack));
     }
-    ImageInvestigator.observe(action, data, appAuditor.record);
+    ImageInvestigator.observe(action, data, appAuditor);
   }
 }

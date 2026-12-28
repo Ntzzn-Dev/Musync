@@ -8,36 +8,28 @@ import 'package:flutter/services.dart';
 import '../auditor.dart';
 
 abstract final class ImageInvestigator {
-  static bool enabled = true;
+  static const _flow = AuditFlowIds.images;
   static const _channel = MethodChannel('musync/image_audit');
   static final _tasks = <Future<void>>{};
   static final _recent = <String, DateTime>{};
   static Future<void> _tagsQueue = Future.value();
   static Timer? _notificationTimer;
-  static (MediaItem, String, void Function(AuditEvent))? _pendingNotification;
+  static ({MediaItem item, String action, Auditor auditor})?
+  _pendingNotification;
   static DateTime? _lastEmptyCheck;
-
-  static void setEnabled(bool value) {
-    enabled = value;
-    if (value) return;
-
-    _notificationTimer?.cancel();
-    _notificationTimer = null;
-    _pendingNotification = null;
-  }
 
   static void observe(
     String action,
     Object? data,
-    void Function(AuditEvent) record,
+    Auditor auditor,
   ) {
-    if (!enabled) return;
+    if (!auditor.isFlowEnabled(_flow)) return;
 
     if (data is! MediaItem) {
       return;
     }
     if (_isNotification(action)) {
-      _queueNotification(data, action, record);
+      _queueNotification(data, action, auditor);
       return;
     }
     if (!_needsInvestigation(action) || !_allowListCheck(action)) {
@@ -47,7 +39,7 @@ abstract final class ImageInvestigator {
       return;
     }
 
-    _schedule(data, false, action, record);
+    _schedule(data, false, action, auditor);
   }
 
   static bool _allowListCheck(String action) {
@@ -67,9 +59,9 @@ abstract final class ImageInvestigator {
   static void _queueNotification(
     MediaItem item,
     String action,
-    void Function(AuditEvent) record,
+    Auditor auditor,
   ) {
-    _pendingNotification = (item, action, record);
+    _pendingNotification = (item: item, action: action, auditor: auditor);
     _notificationTimer?.cancel();
     _notificationTimer = Timer(
       const Duration(milliseconds: 900),
@@ -83,11 +75,14 @@ abstract final class ImageInvestigator {
     final pending = _pendingNotification;
 
     _pendingNotification = null;
-    if (!enabled || pending == null) {
+    if (pending == null || !pending.auditor.isFlowEnabled(_flow)) {
       return;
     }
 
-    final (item, action, record) = pending;
+    final item = pending.item;
+    final action = pending.action;
+    final auditor = pending.auditor;
+
     if (_tasks.length >= 2) {
       _pendingNotification = pending;
       _notificationTimer = Timer(
@@ -100,7 +95,7 @@ abstract final class ImageInvestigator {
       return;
     }
 
-    _schedule(item, true, action, record);
+    _schedule(item, true, action, auditor);
   }
 
   static bool _isNotification(String action) =>
@@ -134,14 +129,14 @@ abstract final class ImageInvestigator {
     MediaItem item,
     bool notification,
     String action,
-    void Function(AuditEvent) record,
+    Auditor auditor,
   ) {
     late final Future<void> task;
     task = _inspect(
       item,
       notification,
       action,
-      record,
+      auditor,
     ).whenComplete(() => _tasks.remove(task));
     _tasks.add(task);
     unawaited(task);
@@ -151,20 +146,18 @@ abstract final class ImageInvestigator {
     MediaItem item,
     bool notification,
     String action,
-    void Function(AuditEvent) record,
+    Auditor auditor,
   ) async {
     try {
-      if (!enabled) return;
+      if (!auditor.isFlowEnabled(_flow)) return;
       final native = notification ? await _inspectNotification(item) : null;
-      if (!enabled) return;
+      if (!auditor.isFlowEnabled(_flow)) return;
 
-      // Only inspect the audio file after Android confirms that the active
-      // notification has no large icon. The normal publish path stays cheap.
       if (notification && !_notificationConfirmedMissingArtwork(native)) {
         return;
       }
       final tags = await _readTags(item);
-      if (!enabled) return;
+      if (!auditor.isFlowEnabled(_flow)) return;
       if (!notification &&
           tags['status'] == 'read' &&
           tags['hasPictures'] != true) {
@@ -172,9 +165,9 @@ abstract final class ImageInvestigator {
       }
 
       final file = await _inspectCoverFile(item.artUri);
-      if (!enabled) return;
-      record(
-        AuditEvent('images', 'investigation.result', {
+      if (!auditor.isFlowEnabled(_flow)) return;
+      auditor.record(
+        AuditEvent(_flow, 'investigation.result', {
           'item': item,
           'source': action,
           'native': native,
@@ -185,8 +178,10 @@ abstract final class ImageInvestigator {
         }),
       );
     } catch (error, stack) {
-      if (enabled) {
-        record(AuditEvent('images', 'investigation.error', item, error, stack));
+      if (auditor.isFlowEnabled(_flow)) {
+        auditor.record(
+          AuditEvent(_flow, 'investigation.error', item, error, stack),
+        );
       }
     }
   }
