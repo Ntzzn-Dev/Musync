@@ -1,4 +1,3 @@
-import 'dart:developer';
 import 'dart:typed_data';
 import 'package:audio_service/audio_service.dart';
 import 'package:audiotags/audiotags.dart';
@@ -7,6 +6,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:musync_and/helpers/menu_helper.dart';
 import 'package:musync_and/services/playlists.dart';
+import 'package:musync_and/audit/image_flow/image_audit.dart';
 
 class SwipePage extends StatefulWidget {
   final List<MediaItem> songsToPlaylist;
@@ -404,6 +404,7 @@ class _SwipePageState extends State<SwipePage>
       );
     }
 
+    ImageAudit.observe(MemoryImage(bytes), msc, 'swipe');
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: Image.memory(
@@ -438,7 +439,7 @@ class _SwipePageState extends State<SwipePage>
         _artCache[path] = tag.pictures.first.bytes;
       }
     } catch (e, s) {
-      log('ERRO ao ler tags Exception: $e Stack: $s');
+      ImageAudit.record('swipe.artwork.error', path, e, s);
       _artCache[path] = null;
     }
 

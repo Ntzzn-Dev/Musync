@@ -54,6 +54,16 @@ class PreferencesHelper {
     await prefs.setBool('check_updates_on_launch', enabled);
   }
 
+  static Future<bool> getAuditImage() async {
+    final prefs = await _prefs;
+    return prefs.getBool('audit_image') ?? true;
+  }
+
+  static Future<void> setAuditImage(bool enabled) async {
+    final prefs = await _prefs;
+    await prefs.setBool('audit_image', enabled);
+  }
+
   static Future<String?> getLastPlaylist() async {
     final prefs = await _prefs;
     return prefs.getString('pl_last');

@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:musync_and/helpers/database_helper.dart';
@@ -7,6 +10,8 @@ import 'package:musync_and/helpers/update_helper.dart';
 import 'package:musync_and/services/app_updater.dart';
 import 'package:musync_and/services/folder_visibility.dart';
 import 'package:musync_and/themes.dart';
+import 'package:musync_and/audit/app_audit.dart';
+import 'package:musync_and/audit/image_flow/image_audit.dart';
 import 'package:musync_and/widgets/popup/popup_confirm.dart';
 import 'package:musync_and/widgets/popup/popup_info.dart' as info;
 import 'package:intl/intl.dart';
@@ -21,9 +26,11 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   final TextEditingController _playlistDefault = TextEditingController();
   final TextEditingController _dirDownload = TextEditingController();
-  ValueNotifier<List<bool>> modeBattery = ValueNotifier([false, false, true]);
+  ValueNotifier<List<bool>> _modeBattery = ValueNotifier([false, false, true]);
   bool _checkingUpdates = false;
+  bool _exportingImageLog = false;
   bool _checkUpdatesOnLaunch = false;
+  bool _auditImage = false;
   List<String> _hiddenFolders = [];
 
   @override
@@ -46,6 +53,8 @@ class _SettingsPageState extends State<SettingsPage> {
     final hiddenFolders = await PreferencesHelper.getHiddenFolders();
     final checkUpdatesOnLaunch =
         await PreferencesHelper.getCheckUpdatesOnLaunch();
+    final auditImage =
+        await PreferencesHelper.getAuditImage();
 
     if (!mounted) return;
 
@@ -55,7 +64,8 @@ class _SettingsPageState extends State<SettingsPage> {
       _dirDownload.text = dirDownload;
       _hiddenFolders = hiddenFolders.toList()..sort();
       _checkUpdatesOnLaunch = checkUpdatesOnLaunch;
-      modeBattery.value = List.generate(3, (index) => index == modoEnergia);
+      _modeBattery.value = List.generate(3, (index) => index == modoEnergia);
+      _auditImage = auditImage;
     });
   }
 
@@ -73,7 +83,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> save() async {
     await PreferencesHelper.setDefaultYtbPlaylist(_playlistDefault.text);
     await PreferencesHelper.setDownloadDirectory(_dirDownload.text);
-    await PreferencesHelper.setEnergyMode(modeBattery.value.indexWhere((v) => v));
+    await PreferencesHelper.setEnergyMode(_modeBattery.value.indexWhere((v) => v));
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -91,9 +101,49 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  Future<void> _exportImageLog() async {
+    if (_exportingImageLog) {
+      return;
+    }
+    setState(() => _exportingImageLog = true);
+
+    try {
+      final text = await appAuditor.exportText();
+
+      if (!mounted) {
+        return;
+      }
+
+      await SharePlus.instance.share(
+        ShareParams(
+          title: "Auditoria musync",
+          files: [XFile.fromData(utf8.encode(text), mimeType: 'text/plain')],
+          fileNameOverrides: ['musync-audit.txt']
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Não foi possível exportar o diagnóstico.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _exportingImageLog = false);
+      }
+    }
+  }
+
   Future<void> _setCheckUpdatesOnLaunch(bool enabled) async {
     setState(() => _checkUpdatesOnLaunch = enabled);
     await PreferencesHelper.setCheckUpdatesOnLaunch(enabled);
+  }
+
+  Future<void> _setAudit(bool enabled) async {
+    setState(() => _auditImage = enabled);
+    await ImageAudit.setEnabled(enabled);
   }
 
   @override
@@ -404,7 +454,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           children: [
                             Expanded(
                               child: ValueListenableBuilder(
-                                valueListenable: modeBattery,
+                                valueListenable: _modeBattery,
                                 builder: (_, value, s) {
                                   return Column(
                                     crossAxisAlignment:
@@ -453,13 +503,13 @@ class _SettingsPageState extends State<SettingsPage> {
                             Column(
                               children: [
                                 ValueListenableBuilder<List<bool>>(
-                                  valueListenable: modeBattery,
+                                  valueListenable: _modeBattery,
                                   builder: (context, selectedModes, child) {
                                     return ToggleButtons(
                                       direction: Axis.vertical,
                                       isSelected: selectedModes,
                                       onPressed: (index) async {
-                                        modeBattery.value = List.generate(
+                                        _modeBattery.value = List.generate(
                                           3,
                                           (i) => i == index,
                                         );
@@ -517,6 +567,43 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       ),
                     ],
+                  ),
+                ),
+                Text(
+                  'AUDITORIA',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                Card(
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
+                  surfaceTintColor: Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: SwitchListTile(
+                    secondary: Icon(
+                      Icons.update_rounded,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    title: Text('Auditorar imagens'),
+                    value: _auditImage,
+                    onChanged: _setAudit,
+                  ),
+                ),
+                Card(
+                  child: ListTile(
+                    leading: Icon(
+                      Icons.description_outlined,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    title: const Text('Exportar diagnóstico'),
+                    subtitle: const Text(
+                      'Exporta um txt com a auditoria dos ultimos possíveis erros',
+                    ),
+                    onTap: _exportingImageLog ? null : _exportImageLog,
                   ),
                 ),
               ],

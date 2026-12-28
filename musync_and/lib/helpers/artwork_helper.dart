@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:developer';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -8,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:mime/mime.dart' show lookupMimeType;
 import 'package:on_audio_query/on_audio_query.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:musync_and/audit/image_flow/image_audit.dart';
 
 class ArtworkHelper {
   static final OnAudioQuery _onAudioQuery = OnAudioQuery();
@@ -34,7 +34,8 @@ class ArtworkHelper {
         _artUriCache.remove(songId);
       }
       return cached;
-    } catch (_) {
+    } catch (error, stack) {
+      ImageAudit.record('artwork.load.error', songId, error, stack);
       _artworkCache.remove(songId);
       _artUriCache.remove(songId);
       rethrow;
@@ -43,7 +44,7 @@ class ArtworkHelper {
 
   static Future<Uri?> resolveArtUri(int songId) async {
     try {
-      return await _artUriCache.putIfAbsent(songId, () async {
+      final uri = await _artUriCache.putIfAbsent(songId, () async {
         final bytes = await loadArtwork(songId);
         if (bytes == null || bytes.isEmpty) {
           _artUriCache.remove(songId);
@@ -59,7 +60,9 @@ class ArtworkHelper {
 
         return Uri.file(path);
       });
-    } catch (_) {
+      return uri;
+    } catch (error, stack) {
+      ImageAudit.record('artwork.resolve.error', songId, error, stack);
       _artUriCache.remove(songId);
       rethrow;
     }
@@ -86,8 +89,8 @@ class ArtworkHelper {
             return base64Encode(response.bodyBytes);
           }
         }
-      } catch (error) {
-        log('Erro ao ler artUri: $error');
+      } catch (error, stack) {
+        ImageAudit.record('artwork.base64.error', item, error, stack);
       }
       return null;
     }

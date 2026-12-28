@@ -9,6 +9,7 @@ import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:musync_and/helpers/database_helper.dart';
 import 'package:musync_and/services/playlists.dart';
 import 'package:musync_and/helpers/artwork_helper.dart';
+import 'package:musync_and/audit/image_flow/image_audit.dart';
 import 'package:musync_and/themes.dart';
 import 'package:musync_and/helpers/menu_helper.dart';
 import 'package:musync_and/widgets/popup/popup_add.dart';
@@ -522,8 +523,10 @@ class _ListContentState extends ListContentState {
     );
     final artUri = item.artUri;
     if (artUri != null && artUri.scheme == 'file') {
+      final file = File(artUri.toFilePath());
+      ImageAudit.observe(FileImage(file), item, 'list');
       return Image.file(
-        File(artUri.toFilePath()),
+        file,
         width: 55,
         height: 45,
         fit: BoxFit.cover,
@@ -531,6 +534,7 @@ class _ListContentState extends ListContentState {
     }
     if (artUri != null &&
         (artUri.scheme == 'http' || artUri.scheme == 'https')) {
+      ImageAudit.observe(NetworkImage(artUri.toString()), item, 'list');
       return Image.network(
         artUri.toString(),
         width: 55,
@@ -543,8 +547,17 @@ class _ListContentState extends ListContentState {
       return FutureBuilder(
         future: ArtworkHelper.loadArtwork(songId),
         builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.done &&
+              !snapshot.hasError && snapshot.data == null) {
+            ImageAudit.record('list.artwork.empty', item);
+          }
+          if (snapshot.hasError) {
+            ImageAudit.record('list.artwork.future.error', item, snapshot.error,
+                snapshot.stackTrace);
+          }
           final bytes = snapshot.data;
           if (bytes != null) {
+            ImageAudit.observe(MemoryImage(bytes), item, 'list');
             return Image.memory(
               bytes,
               width: 55,

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:musync_and/helpers/preferences_helper.dart';
 import 'package:musync_and/helpers/artwork_helper.dart';
+import 'package:musync_and/audit/image_flow/image_audit.dart';
 import 'package:musync_and/services/actionlist.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:musync_and/helpers/database_helper.dart';
@@ -288,6 +289,7 @@ class MusyncAudioHandler extends BaseAudioHandler
       _executando = true;
       await audPl.pause();
       await audPl.setAudioSource(src);
+      ImageAudit.record('notification.publish.executeMusic', item);
       mediaItem.add(item);
       _resolveAndPublishArt(item);
       _executando = false;
@@ -307,10 +309,12 @@ class MusyncAudioHandler extends BaseAudioHandler
       final resolved = await ArtworkHelper.withArtUri(item);
       if (mediaItem.value?.id == item.id && resolved.artUri != null) {
         actlist.updateMediaItem(resolved);
+        ImageAudit.record('notification.publish.resolved', resolved);
         mediaItem.add(resolved);
         musyncMediaUpdateNotifier.notifyMediaChanged(resolved);
       }
     } catch (error, stackTrace) {
+      ImageAudit.record('notification.resolve.error', item, error, stackTrace);
       log('Erro ao resolver capa da música: $error', stackTrace: stackTrace);
     }
   }
@@ -349,12 +353,13 @@ class MusyncAudioHandler extends BaseAudioHandler
           if (resolved.artUri != null) {
             actlist.updateMediaItem(resolved);
             if (mediaItem.value?.id == resolved.id) {
+              ImageAudit.record('notification.publish.batch', resolved);
               mediaItem.add(resolved);
               musyncMediaUpdateNotifier.notifyMediaChanged(resolved);
             }
           }
         } catch (error, stackTrace) {
-          log('Erro ao resolver capa da música ${song.title}: $error', stackTrace: stackTrace);
+          ImageAudit.record('notification.batch.error', song, error, stackTrace);
         }
       }),
     );
@@ -546,6 +551,7 @@ class MusyncAudioHandler extends BaseAudioHandler
     musyncMediaUpdateNotifier.notifyMediaChanged(item);
 
     currentIndex.value = index;
+    ImageAudit.record('notification.publish.setMediaIndex', item);
     mediaItem.add(item);
     _resolveAndPublishArt(item);
   }

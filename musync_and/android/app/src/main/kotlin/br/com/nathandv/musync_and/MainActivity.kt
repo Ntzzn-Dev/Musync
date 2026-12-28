@@ -17,6 +17,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : AudioServiceActivity() {
     private val CHANNEL = "br.com.nathandv.musync_and/scanfile"
     private val UPDATER_CHANNEL = "br.com.nathandv.musync_and/updater"
+    private lateinit var imageAuditBridge: ImageAuditBridge
     private lateinit var youtubeDownloadBridge: YoutubeDownloadBridge
     private lateinit var imagePicker: ImagePicker
 
@@ -40,11 +41,18 @@ class MainActivity : AudioServiceActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
+        imageAuditBridge = ImageAuditBridge(
+            applicationContext,
+            flutterEngine.dartExecutor.binaryMessenger
+        )
+        imageAuditBridge.register()
+
         youtubeDownloadBridge = YoutubeDownloadBridge(
             applicationContext,
             flutterEngine.dartExecutor.binaryMessenger,
         )
         youtubeDownloadBridge.register()
+
         imagePicker = ImagePicker(this)
 
         MethodChannel(
