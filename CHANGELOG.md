@@ -558,12 +558,10 @@ Todas as mudanças neste projeto serão documentadas aqui.
 - Auditoria assíncrona das capas da lista e da notificação, com controle de ativação por fluxo e exportação dos diagnósticos.
 
 ### TO FUTURE VERSIONS  
-+ Melhorar auditoria para pegar mais casos sem pesar a performance.
-+ Refatorar local_auditor, muitas variaveis desnecessárias/complexas.
-+ Refatorar 100% carregamento de imagens.
++ Melhorar auditoria para pegar mais casos sem pesar a performance.  
++ Refatorar local_auditor, muitas variaveis desnecessárias/complexas.  
 + Remover tela de manutenção do download.  
 + Adicionar sign in na tela de download para evitar erro de bot.  
-+ Refatorar o multi selection  
 
 + Repensar conceito de setList dinamica.  
 + Refatorar o musync_desktop por inteiro.  

@@ -14,10 +14,10 @@ import 'package:musync_and/services/fetch_songs.dart';
 import 'package:musync_and/services/folder_visibility.dart';
 import 'package:musync_and/services/playlists.dart';
 import 'package:musync_and/helpers/qrcode_helper.dart';
-import 'package:musync_and/themes.dart';
 import 'package:musync_and/widgets/list_content.dart';
 import 'package:musync_and/widgets/list_playlists.dart';
 import 'package:musync_and/helpers/menu_helper.dart';
+import 'package:musync_and/helpers/multi_selection_helper.dart';
 import 'package:musync_and/widgets/player.dart';
 import 'package:musync_and/widgets/popup/popup_confirm.dart';
 import 'package:musync_and/widgets/vertical_popup.dart';
@@ -34,8 +34,8 @@ class MusicPage extends StatefulWidget {
 
 class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
   final TextEditingController _searchController = TextEditingController();
-  final GlobalKey<ListContentState> _mainListKey =
-      GlobalKey<ListContentState>();
+  final GlobalKey<ListContentState> _mainListKey = GlobalKey<ListContentState>();
+  final MultiSelectionHelper _multiSelectionHelper = MultiSelectionHelper();
   ValueNotifier<bool> toDown = ValueNotifier(false);
   ValueNotifier<double> topPosition = ValueNotifier(-68);
   int abaSelect = 0;
@@ -50,6 +50,7 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    _multiSelectionHelper.setOnSelectionChanged(moreOptionsSelected);
     ListPlaylist.getMainPlaylist().then((value) {
       setState(() {
         mscAudPl.actlist.setSetList(
@@ -81,6 +82,7 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
     mscAudPl.queueOrderVersion.removeListener(_onQueueOrderChanged);
     WidgetsBinding.instance.removeObserver(this);
     _searchController.dispose();
+    _multiSelectionHelper.dispose();
     super.dispose();
   }
 
@@ -270,6 +272,7 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
           songsNow: songsNow,
           modeReorder: modeAtual,
           idPlaylist: mscAudPl.actlist.mainPlaylist.tag.toString(),
+          selectionHelper: _multiSelectionHelper,
           onClick: (item) async {
             List<MediaItem> songsNowReordered = await reorderMusics(
               modeAtual,
@@ -283,9 +286,6 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
             );
 
             await mscAudPl.skipToQueueItem(indiceCerto);
-          },
-          onSelectMsc: (indexMsc) async {
-            return await moreOptionsSelected(indexMsc);
           },
           onModeChanged: (novoModo) async {
             final reordered = await reorderMusics(
@@ -408,125 +408,53 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
     });
   }
 
-  Future<bool> moreOptionsSelected(List<int> indexMsc) async {
-    final completer = Completer<bool>();
-    if (indexMsc.isNotEmpty) {
-      List<String> idsMscs = indexMsc.map((i) => songsNow[i].id).toList();
-
-      funcSuperiores.value = [
-        Text('${indexMsc.length} [✓]'),
-        PopupMenuButton<String>(
-          icon: Icon(Icons.queue_music_rounded),
-          onSelected: (value) async {
-            switch (value) {
-              case 'addtoplaylist':
-                if (await insertPlaylistMenu(context, idsMscs)) {
-                  completer.complete(true);
-                }
-                break;
-              case 'upall':
-                upAll(idsMscs, isUp: true);
-                completer.complete(true);
-                break;
-              case 'desupall':
-                upAll(idsMscs, isUp: false);
-                completer.complete(true);
-                break;
-              case 'delete':
-                if (await popupConfirm(
-                  context,
-                  message: 'Deletar musicas selecionadas?',
-                  summary: 'Deseja deletar todas as músicas selecionadas?'
-                )) {
-                  await deletarMusicas(
-                    indexMsc.map((i) => songsNow[i]).toList(),
-                    removeLists: (item) async {
-                      setState(() {
-                        songsNow =
-                            songsNow.where((e) => e.id != item.id).toList();
-                        mscAudPl.actlist.songsAll.removeWhere(
-                          (e) => e.id == item.id,
-                        );
-                        mscAudPl.actlist.songsAllPlaylist.removeWhere(
-                          (e) => e.id == item.id,
-                        );
-
-                        if (mscAudPl.actlist.songsAllPlaylist.contains(item)) {
-                          mscAudPl.actlist.songsAllPlaylist.remove(item);
-                        }
-                      });
-
-                      mscAudPl.reorganizeQueue(songs: songsNow);
-                    },
-                    aoFinal: _loadVisibleSongs,
-                  );
-                  completer.complete(true);
-                }
-                break;
-            }
-          },
-          itemBuilder:
-              (context) => [
-                PopupMenuItem(
-                  value: 'addtoplaylist',
-                  child: Text(
-                    'Adicionar à Playlist',
-                    style: TextStyle(
-                      color:
-                          Theme.of(
-                            context,
-                          ).extension<CustomColors>()!.textForce,
-                    ),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'upall',
-                  child: Text(
-                    'Upar todas as musicas',
-                    style: TextStyle(
-                      color:
-                          Theme.of(
-                            context,
-                          ).extension<CustomColors>()!.textForce,
-                    ),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'desupall',
-                  child: Text(
-                    'Despar todas as musicas',
-                    style: TextStyle(
-                      color:
-                          Theme.of(
-                            context,
-                          ).extension<CustomColors>()!.textForce,
-                    ),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Text(
-                    'Apagar',
-                    style: TextStyle(
-                      color:
-                          Theme.of(
-                            context,
-                          ).extension<CustomColors>()!.textForce,
-                    ),
-                  ),
-                ),
-              ],
-        ),
-      ];
-    } else {
+  void moreOptionsSelected(List<String> idsMscs) {
+    if (idsMscs.isEmpty) {
       funcSuperiores.value = [lastOrCheck()];
+      return;
     }
-    return completer.future;
+
+    funcSuperiores.value = [
+      Text('${idsMscs.length} [✓]'),
+      _multiSelectionHelper.buildMoreOptions(
+        context,
+        onAddToPlaylist: (ids) => insertPlaylistMenu(context, ids),
+        onUpDesup: (ids, isUp) => upDesupSelected(ids, isUp: isUp),
+        onDelete: (idsMscs) => deleteSelected(idsMscs),
+      ),
+    ];
   }
 
-  Future<void> upAll(List<String> idsMscs, {required bool isUp}) async {
+  Future<bool> deleteSelected(List<String> idsMscs) async {
+    final confirmed = await popupConfirm(
+      context,
+      message: 'Deletar musicas selecionadas?',
+      summary: 'Deseja deletar todas as músicas selecionadas?',
+    );
+    if (!confirmed) return false;
+
+    final selectedSongs =
+        songsNow.where((song) => idsMscs.contains(song.id)).toList();
+
+    await deletarMusicas(
+      selectedSongs,
+      removeLists: (item) async {
+        setState(() {
+          songsNow = songsNow.where((song) => song.id != item.id).toList();
+          mscAudPl.actlist.songsAll.removeWhere((song) => song.id == item.id);
+          mscAudPl.actlist.songsAllPlaylist.removeWhere(
+            (song) => song.id == item.id,
+          );
+        });
+        mscAudPl.reorganizeQueue(songs: songsNow);
+      },
+      aoFinal: _loadVisibleSongs,
+    );
+    return true;
+  }
+
+  Future<void> upDesupSelected(List<String> idsMscs, {required bool isUp}) async {
     final tag = mscAudPl.actlist.viewingPlaylist.tag;
-    final visibleIds = songsNow.map((song) => song.id).toSet();
 
     await UpDesupPlaylistHelper.setMany(
       playlistId: tag,
@@ -538,26 +466,6 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
     if (tag == mscAudPl.actlist.atualPlaylist.value.tag) {
       await mscAudPl.refreshUpButton();
     }
-
-    final reordered = await DatabaseHelper.instance.reorderToUp(
-      tag,
-      mscAudPl.actlist.songsAllPlaylist,
-    );
-
-    if (!mounted) return;
-    final isCurrentPlaylist =
-        mscAudPl.actlist.atualPlaylist.value.tag ==
-        mscAudPl.actlist.viewingPlaylist.tag;
-
-    setState(() {
-      modeAtual = ModeOrderEnum.up;
-      mscAudPl.actlist.songsAllPlaylist = reordered;
-      songsNow =
-          reordered.where((song) => visibleIds.contains(song.id)).toList();
-      if (isCurrentPlaylist && reordered.isNotEmpty) {
-        mscAudPl.reorganizeQueue(songs: reordered);
-      }
-    });
   }
 
   void showVerticalPopup(BuildContext context) {

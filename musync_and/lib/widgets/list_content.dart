@@ -9,6 +9,7 @@ import 'package:musync_and/helpers/enum_helpers.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:musync_and/database/database_helper.dart';
 import 'package:musync_and/helpers/up_desup_playlist_helper.dart';
+import 'package:musync_and/helpers/multi_selection_helper.dart';
 import 'package:musync_and/services/playlists.dart';
 import 'package:musync_and/helpers/artwork_helper.dart';
 import 'package:musync_and/themes.dart';
@@ -27,11 +28,11 @@ class ListContent extends StatefulWidget {
   final List<MediaItem> songsNow;
   final ModeOrderEnum modeReorder;
   final String idPlaylist;
+  final MultiSelectionHelper selectionHelper;
   final Future<void> Function(ModeOrderEnum) onModeChanged;
   final bool? showSlices;
   final bool? withReorder;
   final void Function(MediaItem)? onClick;
-  final Future<bool> Function(List<int>)? onSelectMsc;
   final void Function()? onCheckedPoint;
 
   const ListContent({
@@ -39,11 +40,11 @@ class ListContent extends StatefulWidget {
     required this.songsNow,
     required this.modeReorder,
     required this.idPlaylist,
+    required this.selectionHelper,
     required this.onModeChanged,
     this.showSlices,
     this.withReorder,
     this.onClick,
-    this.onSelectMsc,
     this.onCheckedPoint,
   });
 
@@ -59,9 +60,6 @@ class _ListContentState extends ListContentState {
   late final ScrollController _scrollController;
   late final ItemScrollController _itemScrollController;
   late bool listaEmUso;
-  late List<int> idsSelecoes;
-  late ValueNotifier<List<bool>> musicasSelecionadas;
-
   late List<MediaItem> mutableSongs;
   late ModeOrderEnum mode;
   Set<String> _upSongIds = {};
@@ -77,18 +75,25 @@ class _ListContentState extends ListContentState {
       widget.songsNow,
       mscAudPl.actlist.getMediaItemsFromQueue(),
     );
-    idsSelecoes = [];
     mutableSongs = List.from(widget.songsNow);
     mode = widget.modeReorder;
 
-    musicasSelecionadas = ValueNotifier(
-      List.filled(mutableSongs.length, false),
-    );
+    widget.selectionHelper.addListener(_handleSelectionChanged);
+  }
+
+  void _handleSelectionChanged() {
+    if (!mounted) return;
+    setState(() {});
   }
 
   @override
   void didUpdateWidget(covariant ListContent oldWidget) {
     super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.selectionHelper != widget.selectionHelper) {
+      oldWidget.selectionHelper.removeListener(_handleSelectionChanged);
+      widget.selectionHelper.addListener(_handleSelectionChanged);
+    }
 
     final songsChanged = oldWidget.songsNow != widget.songsNow;
     final modeChanged = oldWidget.modeReorder != widget.modeReorder;
@@ -98,10 +103,12 @@ class _ListContentState extends ListContentState {
       setState(() {
         if (songsChanged) {
           mutableSongs = List.from(widget.songsNow);
-          musicasSelecionadas.value = List.filled(mutableSongs.length, false);
         }
         mode = widget.modeReorder;
       });
+    }
+    if (songsChanged) {
+      widget.selectionHelper.retain(widget.songsNow.map((song) => song.id));
     }
 
     if (mode == ModeOrderEnum.up &&
@@ -131,6 +138,7 @@ class _ListContentState extends ListContentState {
   @override
   void dispose() {
     _scrollController.dispose();
+    widget.selectionHelper.removeListener(_handleSelectionChanged);
     super.dispose();
   }
 
@@ -540,31 +548,8 @@ class _ListContentState extends ListContentState {
     );
   }
 
-  void toggleSelecao(
-    ValueNotifier<List<bool>> musicasSelecionadas,
-    int index,
-  ) async {
-    final novaLista = List<bool>.from(musicasSelecionadas.value);
-    novaLista[index] = !novaLista[index];
-    musicasSelecionadas.value = novaLista;
-
-    if (novaLista[index]) {
-      idsSelecoes.add(index);
-    } else {
-      idsSelecoes.remove(index);
-    }
-
-    if (await widget.onSelectMsc?.call(idsSelecoes) ?? false) {
-      idsSelecoes = [];
-      musicasSelecionadas.value = List.filled(mutableSongs.length, false);
-      widget.onSelectMsc?.call(idsSelecoes);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    bool selecionando = false;
-
     void onReorder(int oldIndex, int newIndex) async {
       setState(() {
         if (mode != ModeOrderEnum.manual) {
@@ -603,243 +588,227 @@ class _ListContentState extends ListContentState {
           });
         }
 
-        return ValueListenableBuilder<List<bool>>(
-          valueListenable: musicasSelecionadas,
-          builder: (context, selecionada, child) {
-            Widget itemBuilder(BuildContext context, int index) {
-              MediaItem item = mutableSongs[index];
-              final currentMusic = mscAudPl.actlist.getMusicAtual(value);
+        Widget itemBuilder(BuildContext context, int index) {
+          MediaItem item = mutableSongs[index];
+          final currentMusic = mscAudPl.actlist.getMusicAtual(value);
 
-              final bool isSelecionada =
-                  index < selecionada.length && selecionada[index];
+          final bool isSelecionada =
+              widget.selectionHelper.isSelected(item.id);
 
-              final bool isTocando =
-                  currentMusic != null &&
-                  listaEmUso &&
-                  mutableSongs[index].id == currentMusic.id;
+          final bool isTocando =
+              currentMusic != null &&
+              listaEmUso &&
+              mutableSongs[index].id == currentMusic.id;
 
-              Color? corFundo =
-                  isSelecionada
-                      ? const Color.fromARGB(95, 243, 34, 34)
-                      : isTocando
-                      ? const Color.fromARGB(96, 243, 159, 34)
-                      : null;
+          Color? corFundo =
+              isSelecionada
+                  ? const Color.fromARGB(95, 243, 34, 34)
+                  : isTocando
+                  ? const Color.fromARGB(96, 243, 159, 34)
+                  : null;
 
-              bool showSliceHeader =
-                  mode == ModeOrderEnum.up ||
-                  (mode != ModeOrderEnum.manual && (widget.showSlices ?? true));
+          bool showSliceHeader =
+              mode == ModeOrderEnum.up ||
+              (mode != ModeOrderEnum.manual && (widget.showSlices ?? true));
 
-              List<Widget> children = [];
+          List<Widget> children = [];
 
-              if (showSliceHeader) {
-                final currentSlice = _sliceFor(item);
-                final previousSlice =
-                    index > 0 ? _sliceFor(mutableSongs[index - 1]) : '';
-                showSliceHeader = index == 0 || currentSlice != previousSlice;
+          if (showSliceHeader) {
+            final currentSlice = _sliceFor(item);
+            final previousSlice =
+                index > 0 ? _sliceFor(mutableSongs[index - 1]) : '';
+            showSliceHeader = index == 0 || currentSlice != previousSlice;
 
-                if (showSliceHeader) {
-                  children.add(
-                    Container(
-                      height: 30,
-                      width: double.infinity,
-                      color: Theme.of(context).appBarTheme.backgroundColor,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        currentSlice,
-                        style: const TextStyle(
-                          color: Color.fromARGB(255, 243, 145, 34),
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  );
-                }
-              }
-
+            if (showSliceHeader) {
               children.add(
-                Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        color: corFundo,
-                        height: 65,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(8),
-                          onTap: () async {
-                            if (selecionando) {
-                              toggleSelecao(musicasSelecionadas, index);
-                              if (!musicasSelecionadas.value.contains(true)) {
-                                selecionando = false;
-                              }
-                            } else {
-                              try {
-                                if (!listaEmUso) {
-                                  setState(() {
-                                    listaEmUso = true;
-                                  });
-                                }
-                                widget.onClick?.call(mutableSongs[index]);
-                              } catch (e) {
-                                log('Erro ao tocar música: $e');
-                              }
-                            }
-                          },
-                          onLongPress: () {
-                            toggleSelecao(musicasSelecionadas, index);
-                            if (selecionando &&
-                                !musicasSelecionadas.value.contains(true)) {
-                              selecionando = false;
-                            } else {
-                              selecionando = true;
-                            }
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 10,
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(3),
-                                  child: _artworkFor(item),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        item.title,
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
-                                        maxLines: 1,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        item.artist ?? "Artista desconhecido",
-                                        style: const TextStyle(
-                                          fontSize: 10,
-                                          color: Colors.grey,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
-                                        maxLines: 1,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                SizedBox(
-                                  width: 30,
-                                  height: 65,
-                                  child: IconButton(
-                                    icon: Icon(
-                                      Icons.more_horiz_outlined,
-                                      color:
-                                          Theme.of(context)
-                                              .extension<CustomColors>()!
-                                              .textForce,
-                                    ),
-                                    onPressed: () async {
-                                      final tag =
-                                          mscAudPl.actlist.viewingPlaylist.tag;
-                                      final isUp = await UpDesupPlaylistHelper.isLatest(
-                                        musicId: item.id,
-                                        playlistId: tag,
-                                        isUp: true,
-                                      );
-                                      final isCheck = mscAudPl.checkpoint
-                                          .isCheckpoint(
-                                            currentMusic: index,
-                                            currentSetList: tag,
-                                          );
-
-                                      final isDesup = await UpDesupPlaylistHelper.isLatest(
-                                        musicId: item.id,
-                                        playlistId: tag,
-                                        isUp: false,
-                                      );
-
-                                      final currentItem = mscAudPl.actlist.songsAll.firstWhereOrNull(
-                                              (song) => song.id == item.id) ?? item;
-
-                                      showPopupOptions(
-                                        context,
-                                        item.title,
-                                        moreOptions(context, currentItem),
-                                        actionState: ActionState(
-                                          isUp: isUp,
-                                          isCheck: isCheck,
-                                          isDesup: isDesup,
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
+                Container(
+                  height: 30,
+                  width: double.infinity,
+                  color: Theme.of(context).appBarTheme.backgroundColor,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    currentSlice,
+                    style: const TextStyle(
+                      color: Color.fromARGB(255, 243, 145, 34),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
                     ),
-
-                    widget.withReorder ?? false
-                        ? ReorderableDragStartListener(
-                          index: index,
-                          child: Container(
-                            color: corFundo,
-                            width: 25,
-                            height: 65,
-                            child: Icon(
-                              Icons.unfold_more_sharp,
-                              color:
-                                  Theme.of(
-                                    context,
-                                  ).extension<CustomColors>()!.textForce,
-                            ),
-                          ),
-                        )
-                        : SizedBox.shrink(),
-                  ],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               );
-
-              return Column(
-                key: ValueKey(item.id),
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: children,
-              );
             }
+          }
 
-            if (widget.withReorder ?? false) {
-              return ReorderableListView.builder(
-                onReorder: onReorder,
-                scrollController: _scrollController,
-                cacheExtent: 650,
-                itemCount: mutableSongs.length,
-                itemBuilder: itemBuilder,
-              );
-            }
+          children.add(
+            Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    color: corFundo,
+                    height: 65,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () async {
+                        if (widget.selectionHelper.isSelecting) {
+                          widget.selectionHelper.toggle(item.id);
+                        } else {
+                          try {
+                            if (!listaEmUso) {
+                              setState(() {
+                                listaEmUso = true;
+                              });
+                            }
+                            widget.onClick?.call(mutableSongs[index]);
+                          } catch (e) {
+                            log('Erro ao tocar música: $e');
+                          }
+                        }
+                      },
+                      onLongPress: () => widget.selectionHelper.toggle(item.id),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(3),
+                              child: _artworkFor(item),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    item.title,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    item.artist ?? "Artista desconhecido",
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: Colors.grey,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(
+                              width: 30,
+                              height: 65,
+                              child: IconButton(
+                                icon: Icon(
+                                  Icons.more_horiz_outlined,
+                                  color:
+                                      Theme.of(context)
+                                          .extension<CustomColors>()!
+                                          .textForce,
+                                ),
+                                onPressed: () async {
+                                  final tag =
+                                      mscAudPl.actlist.viewingPlaylist.tag;
+                                  final isUp = await UpDesupPlaylistHelper.isLatest(
+                                    musicId: item.id,
+                                    playlistId: tag,
+                                    isUp: true,
+                                  );
+                                  final isCheck = mscAudPl.checkpoint
+                                      .isCheckpoint(
+                                        currentMusic: index,
+                                        currentSetList: tag,
+                                      );
 
-            return ScrollablePositionedList.builder(
-              itemScrollController: _itemScrollController,
-              itemCount: mutableSongs.length,
-              itemBuilder: itemBuilder,
-              minCacheExtent: 650,
-              physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics(),
-              ),
-            );
-          },
+                                  final isDesup = await UpDesupPlaylistHelper.isLatest(
+                                    musicId: item.id,
+                                    playlistId: tag,
+                                    isUp: false,
+                                  );
+
+                                  final currentItem = mscAudPl.actlist.songsAll.firstWhereOrNull(
+                                          (song) => song.id == item.id) ?? item;
+
+                                  showPopupOptions(
+                                    context,
+                                    item.title,
+                                    moreOptions(context, currentItem),
+                                    actionState: ActionState(
+                                      isUp: isUp,
+                                      isCheck: isCheck,
+                                      isDesup: isDesup,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                widget.withReorder ?? false
+                    ? ReorderableDragStartListener(
+                      index: index,
+                      child: Container(
+                        color: corFundo,
+                        width: 25,
+                        height: 65,
+                        child: Icon(
+                          Icons.unfold_more_sharp,
+                          color:
+                              Theme.of(
+                                context,
+                              ).extension<CustomColors>()!.textForce,
+                        ),
+                      ),
+                    )
+                    : SizedBox.shrink(),
+              ],
+            ),
+          );
+
+          return Column(
+            key: ValueKey(item.id),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: children,
+          );
+        }
+
+        if (widget.withReorder ?? false) {
+          return ReorderableListView.builder(
+            onReorder: onReorder,
+            scrollController: _scrollController,
+            cacheExtent: 650,
+            itemCount: mutableSongs.length,
+            itemBuilder: itemBuilder,
+          );
+        }
+
+        return ScrollablePositionedList.builder(
+          itemScrollController: _itemScrollController,
+          itemCount: mutableSongs.length,
+          itemBuilder: itemBuilder,
+          minCacheExtent: 650,
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
         );
       },
     );
