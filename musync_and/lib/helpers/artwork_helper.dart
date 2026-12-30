@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter/painting.dart';
 import 'package:http/http.dart' as http;
 import 'package:mime/mime.dart' show lookupMimeType;
 import 'package:on_audio_query/on_audio_query.dart';
@@ -13,6 +14,7 @@ class ArtworkHelper {
   static final OnAudioQuery _onAudioQuery = OnAudioQuery();
   static final Map<int, Future<Uint8List?>> _artworkCache = {};
   static final Map<int, Future<Uri?>> _artUriCache = {};
+  static final Map<String, Future<Uint8List?>> _uriArtworkCache = {};
 
   static String? mimeTypeForImage(Uint8List bytes, [String? fallback]) =>
       lookupMimeType('', headerBytes: bytes) ?? fallback;
@@ -38,6 +40,37 @@ class ArtworkHelper {
       ImageAudit.record('artwork.load.error', songId, error, stack);
       _artworkCache.remove(songId);
       _artUriCache.remove(songId);
+      rethrow;
+    }
+  }
+
+  static Future<Uint8List?> loadForItem(MediaItem item) async {
+    final artUri = item.artUri;
+    Uint8List? bytes;
+
+    try {
+      if (artUri != null && artUri.scheme == 'file') {
+        final path = artUri.toFilePath();
+        bytes = await _uriArtworkCache.putIfAbsent(path, () async {
+          final file = File(path);
+          return await file.exists() ? file.readAsBytes() : null;
+        });
+      } else {
+        final songId = item.extras?['songId'];
+        if (songId is int) {
+          bytes = await loadArtwork(songId);
+        }
+      }
+
+      if (bytes == null || bytes.isEmpty) {
+        ImageAudit.record('list.artwork.empty', item);
+        return null;
+      }
+
+      ImageAudit.observe(MemoryImage(bytes), item, 'list');
+      return bytes;
+    } catch (error, stack) {
+      ImageAudit.record('list.artwork.load.error', item, error, stack);
       rethrow;
     }
   }

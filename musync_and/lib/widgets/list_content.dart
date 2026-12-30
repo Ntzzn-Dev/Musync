@@ -1,5 +1,6 @@
 import 'dart:developer';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:audio_service/audio_service.dart';
 import 'package:audiotags/audiotags.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +10,6 @@ import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:musync_and/helpers/database_helper.dart';
 import 'package:musync_and/services/playlists.dart';
 import 'package:musync_and/helpers/artwork_helper.dart';
-import 'package:musync_and/audit/image_flow/image_audit.dart';
 import 'package:musync_and/themes.dart';
 import 'package:musync_and/helpers/menu_helper.dart';
 import 'package:musync_and/widgets/popup/popup_add.dart';
@@ -516,61 +516,27 @@ class _ListContentState extends ListContentState {
   }
 
   Widget _artworkFor(MediaItem item) {
-    const placeholder = SizedBox(
-      width: 55,
-      height: 45,
-      child: Icon(Icons.music_note),
+    return FutureBuilder<Uint8List?>(
+      future: ArtworkHelper.loadForItem(item),
+      builder: (context, snapshot) {
+        final bytes = snapshot.data;
+        if (bytes == null) {
+          return SizedBox(
+            width: 55,
+            height: 45,
+            child: Icon(Icons.music_note),
+          );
+        }
+
+        return Image.memory(
+          bytes,
+          width: 55,
+          height: 45,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+        );
+      },
     );
-    final artUri = item.artUri;
-    if (artUri != null && artUri.scheme == 'file') {
-      final file = File(artUri.toFilePath());
-      ImageAudit.observe(FileImage(file), item, 'list');
-      return Image.file(
-        file,
-        width: 55,
-        height: 45,
-        fit: BoxFit.cover,
-      );
-    }
-    if (artUri != null &&
-        (artUri.scheme == 'http' || artUri.scheme == 'https')) {
-      ImageAudit.observe(NetworkImage(artUri.toString()), item, 'list');
-      return Image.network(
-        artUri.toString(),
-        width: 55,
-        height: 45,
-        fit: BoxFit.cover,
-      );
-    }
-    final songId = item.extras?['songId'];
-    if (songId is int) {
-      return FutureBuilder(
-        future: ArtworkHelper.loadArtwork(songId),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.done &&
-              !snapshot.hasError && snapshot.data == null) {
-            ImageAudit.record('list.artwork.empty', item);
-          }
-          if (snapshot.hasError) {
-            ImageAudit.record('list.artwork.future.error', item, snapshot.error,
-                snapshot.stackTrace);
-          }
-          final bytes = snapshot.data;
-          if (bytes != null) {
-            ImageAudit.observe(MemoryImage(bytes), item, 'list');
-            return Image.memory(
-              bytes,
-              width: 55,
-              height: 45,
-              fit: BoxFit.cover,
-              gaplessPlayback: true,
-            );
-          }
-          return placeholder;
-        },
-      );
-    }
-    return placeholder;
   }
 
   void toggleSelecao(
