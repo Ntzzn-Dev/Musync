@@ -347,6 +347,10 @@ class DatabaseHelper {
     required String idMsc,
     required String idPlaylist,
   }) async {
+    return await lastUpedId(idPlaylist) == idMsc;
+  }
+
+  Future<String?> lastUpedId(String idPlaylist) async {
     final db = await database;
 
     final result = await db.query(
@@ -358,9 +362,7 @@ class DatabaseHelper {
       limit: 1,
     );
 
-    if (result.isEmpty) return false;
-
-    return result.first['id_music'] == idMsc;
+    return result.isEmpty ? null : result.first['id_music'] as String;
   }
 
   Future<void> unupInPlaylist(String idplaylist) async {
