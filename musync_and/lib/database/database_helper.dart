@@ -6,12 +6,17 @@ import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:musync_and/services/playlists.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:sqflite/sqflite.dart';
+import 'package:musync_and/database/desup_db_utils.dart';
+import 'package:musync_and/database/up_db_utils.dart';
 
 class DatabaseHelper {
   DatabaseHelper._internal();
   static final DatabaseHelper instance = DatabaseHelper._internal();
 
   static Database? _database;
+
+  final UpDbUtils _upDb = UpDbUtils();
+  final DesupDbUtils _desupDb = DesupDbUtils();
 
   Future<Database> get database async {
     if (_database != null) return _database!;
@@ -313,199 +318,37 @@ class DatabaseHelper {
   }
 
   /* UP */
-  Future<void> upInPlaylist(
-    String idPlaylist,
-    String idMusic,
-    String title,
-  ) async {
-    await _setPlaylistMarker(
-      markerTable: 'up_musics',
-      otherTable: 'desup_musics',
-      idPlaylist: idPlaylist,
-      idMusic: idMusic,
-      title: title,
-      toggleLatest: true,
-    );
-  }
+  Future<void> upInPlaylist(String idPlaylist, String idMusic, String title) =>
+      _upDb.upInPlaylist(idPlaylist, idMusic, title);
 
-  Future<void> upInPlaylistForBulk(
-    String idPlaylist,
-    String idMusic,
-    String title,
-  ) async {
-    await _setPlaylistMarker(
-      markerTable: 'up_musics',
-      otherTable: 'desup_musics',
-      idPlaylist: idPlaylist,
-      idMusic: idMusic,
-      title: title,
-      toggleLatest: false,
-    );
-  }
+  Future<void> upInPlaylistForBulk(String idPlaylist, String idMusic, String title) =>
+      _upDb.upInPlaylistForBulk(idPlaylist, idMusic, title);
 
-  Future<bool> isLastUped({
-    required String idMsc,
-    required String idPlaylist,
-  }) async {
-    return await lastUpedId(idPlaylist) == idMsc;
-  }
+  Future<bool> isLastUped({required String idMsc, required String idPlaylist}) =>
+      _upDb.isLastUped(idMsc: idMsc, idPlaylist: idPlaylist);
 
-  Future<String?> lastUpedId(String idPlaylist) async {
-    final db = await database;
+  Future<String?> lastUpedId(String idPlaylist) =>
+      _upDb.lastUpedId(idPlaylist);
 
-    final result = await db.query(
-      'up_musics',
-      columns: ['id_music'],
-      where: 'id_playlist = ?',
-      whereArgs: [idPlaylist],
-      orderBy: 'added_at DESC, rowid DESC',
-      limit: 1,
-    );
-
-    return result.isEmpty ? null : result.first['id_music'] as String;
-  }
-
-  Future<void> unupInPlaylist(String idplaylist) async {
-    final db = await database;
-
-    await db.transaction((txn) async {
-      await txn.delete(
-        'up_musics',
-        where: 'id_playlist = ?',
-        whereArgs: [idplaylist],
-      );
-      await txn.delete(
-        'desup_musics',
-        where: 'id_playlist = ?',
-        whereArgs: [idplaylist],
-      );
-    });
-  }
-
-  Future<void> unupInAllPlaylists() async {
-    final db = await database;
-    await db.transaction((txn) async {
-      await txn.delete('up_musics');
-      await txn.delete('desup_musics');
-    });
-  }
-
-  Future<List<String>> loadUpMusics(String idplaylist) async {
-    final db = await database;
-    final List<Map<String, dynamic>> idsFromPlaylists = await db.query(
-      'up_musics',
-      columns: ['id_music'],
-      where: 'id_playlist = ?',
-      whereArgs: [idplaylist],
-      orderBy: 'added_at DESC, rowid DESC',
-    );
-
-    return List.generate(idsFromPlaylists.length, (i) {
-      return idsFromPlaylists[i]['id_music'];
-    });
-  }
+  Future<List<String>> loadUpMusics(String idPlaylist) =>
+      _upDb.loadUpMusics(idPlaylist);
 
   /* DESUP */
-  Future<void> desupInPlaylist(
-    String idPlaylist,
-    String idMusic,
-    String title,
-  ) async {
-    await _setPlaylistMarker(
-      markerTable: 'desup_musics',
-      otherTable: 'up_musics',
-      idPlaylist: idPlaylist,
-      idMusic: idMusic,
-      title: title,
-      toggleLatest: true,
-    );
-  }
+  Future<void> desupInPlaylist(String idPlaylist, String idMusic, String title) =>
+      _desupDb.desupInPlaylist(idPlaylist, idMusic, title);
 
-  Future<bool> isLastDesuped({
-    required String idMsc,
-    required String idPlaylist,
-  }) async {
-    final db = await database;
+  Future<bool> isLastDesuped({required String idMsc, required String idPlaylist}) =>
+      _desupDb.isLastDesuped(idMsc: idMsc, idPlaylist: idPlaylist);
 
-    final result = await db.query(
-      'desup_musics',
-      columns: ['id_music'],
-      where: 'id_playlist = ?',
-      whereArgs: [idPlaylist],
-      orderBy: 'added_at DESC, rowid DESC',
-      limit: 1,
-    );
+  Future<List<String>> loadDesupMusics(String idPlaylist) =>
+      _desupDb.loadDesupMusics(idPlaylist);
 
-    if (result.isEmpty) return false;
+  /* UNUP */
+  Future<void> unupInPlaylist(String idPlaylist) =>
+      _desupDb.unupInPlaylist(idPlaylist);
 
-    return result.first['id_music'] == idMsc;
-  }
-
-  Future<List<String>> loadDesupMusics(String idplaylist) async {
-    final db = await database;
-    final List<Map<String, dynamic>> idsFromPlaylists = await db.query(
-      'desup_musics',
-      columns: ['id_music'],
-      where: 'id_playlist = ?',
-      whereArgs: [idplaylist],
-      orderBy: 'added_at ASC, rowid ASC',
-    );
-
-    return List.generate(idsFromPlaylists.length, (i) {
-      return idsFromPlaylists[i]['id_music'];
-    });
-  }
-
-  Future<void> _setPlaylistMarker({
-    required String markerTable,
-    required String otherTable,
-    required String idPlaylist,
-    required String idMusic,
-    required String title,
-    required bool toggleLatest,
-  }) async {
-    final db = await database;
-    await db.transaction((txn) async {
-      final latest = await txn.query(
-        markerTable,
-        columns: ['id_music'],
-        where: 'id_playlist = ?',
-        whereArgs: [idPlaylist],
-        orderBy: 'added_at DESC, rowid DESC',
-        limit: 1,
-      );
-      final isAlreadyLatest =
-          latest.isNotEmpty && latest.first['id_music'] == idMusic;
-
-      final maxRows = await txn.rawQuery(
-        'SELECT MAX(added_at) AS latest FROM $markerTable WHERE id_playlist = ?',
-        [idPlaylist],
-      );
-      final lastTimestamp = (maxRows.first['latest'] as int?) ?? 0;
-
-      await txn.delete(
-        markerTable,
-        where: 'id_playlist = ? AND id_music = ?',
-        whereArgs: [idPlaylist, idMusic],
-      );
-      await txn.delete(
-        otherTable,
-        where: 'id_playlist = ? AND id_music = ?',
-        whereArgs: [idPlaylist, idMusic],
-      );
-
-      if (!toggleLatest || !isAlreadyLatest) {
-        final now = DateTime.now().millisecondsSinceEpoch;
-        final addedAt = now > lastTimestamp ? now : lastTimestamp + 1;
-        await txn.insert(markerTable, {
-          'id_playlist': idPlaylist,
-          'id_music': idMusic,
-          'added_at': addedAt,
-          'title': title,
-        });
-      }
-    });
-  }
+  Future<void> unupInAllPlaylists() =>
+      _desupDb.unupInAllPlaylists();
 
   Future<List<MediaItem>> reorderToUp(
     String idPlAtual,
@@ -535,6 +378,56 @@ class DatabaseHelper {
     );
 
     return [...resultadoUps, ...restoReordenado, ...resultadoDesups];
+  }
+
+  Future<void> setPlaylistMarker({
+    required String markerTable,
+    required String otherTable,
+    required String idPlaylist,
+    required String idMusic,
+    required String title,
+    required bool toggleLatest,
+  }) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final latest = await txn.query(
+        markerTable,
+        columns: ['id_music'],
+        where: 'id_playlist = ?',
+        whereArgs: [idPlaylist],
+        orderBy: 'added_at DESC, rowid DESC',
+        limit: 1,
+      );
+      final isAlreadyLatest = latest.isNotEmpty && latest.first['id_music'] == idMusic;
+
+      final maxRows = await txn.rawQuery(
+        'SELECT MAX(added_at) AS latest FROM $markerTable WHERE id_playlist = ?',
+        [idPlaylist],
+      );
+      final lastTimestamp = (maxRows.first['latest'] as int?) ?? 0;
+
+      await txn.delete(
+        markerTable,
+        where: 'id_playlist = ? AND id_music = ?',
+        whereArgs: [idPlaylist, idMusic],
+      );
+      await txn.delete(
+        otherTable,
+        where: 'id_playlist = ? AND id_music = ?',
+        whereArgs: [idPlaylist, idMusic],
+      );
+
+      if (!toggleLatest || !isAlreadyLatest) {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final addedAt = now > lastTimestamp ? now : lastTimestamp + 1;
+        await txn.insert(markerTable, {
+          'id_playlist': idPlaylist,
+          'id_music': idMusic,
+          'added_at': addedAt,
+          'title': title,
+        });
+      }
+    });
   }
 
   /* TRIGGER */

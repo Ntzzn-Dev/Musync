@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
-import 'package:musync_and/helpers/database_helper.dart';
+import 'package:musync_and/helpers/up_desup_playlist_helper.dart';
 import 'package:musync_and/helpers/enum_helpers.dart';
 import 'package:musync_and/services/ekosystem.dart';
 import 'package:musync_and/widgets/control_widgets.dart';
@@ -34,15 +34,10 @@ class _ControlSwapWidgetsState extends State<ControlSwapWidgets> {
         return ValueListenableBuilder<int>(
           valueListenable: mscAudPl.queueOrderVersion,
           builder: (context, _, __) => FutureBuilder<bool>(
-            future:
-            isUp
-                ? DatabaseHelper.instance.isLastUped(
-              idMsc: song.id,
-              idPlaylist: playlistTag,
-            )
-                : DatabaseHelper.instance.isLastDesuped(
-              idMsc: song.id,
-              idPlaylist: playlistTag,
+            future: UpDesupPlaylistHelper.isLatest(
+              playlistId: playlistTag,
+              musicId: song.id,
+              isUp: isUp,
             ),
             builder: (context, snapshot) {
               final isActive = snapshot.data ?? false;

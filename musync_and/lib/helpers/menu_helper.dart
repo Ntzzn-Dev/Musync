@@ -4,7 +4,7 @@ import 'package:musync_and/helpers/enum_helpers.dart';
 import 'package:musync_and/pages/control_page.dart';
 import 'package:musync_and/pages/maintenance_page.dart';
 import 'package:musync_and/pages/settings_page.dart';
-import 'package:musync_and/helpers/database_helper.dart';
+import 'package:musync_and/database/database_helper.dart';
 import 'package:musync_and/helpers/download_helper.dart';
 import 'package:musync_and/services/playlists.dart';
 import 'package:musync_and/themes.dart';

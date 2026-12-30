@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:musync_and/helpers/database_helper.dart';
+import 'package:musync_and/database/database_helper.dart';
 import 'popup_module.dart';
 
 class InputTextModule extends PopupModule<String> {

@@ -7,7 +7,8 @@ import 'package:musync_and/helpers/update_helper.dart';
 import 'package:musync_and/pages/playlist_page.dart';
 import 'package:musync_and/services/actionlist.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
-import 'package:musync_and/helpers/database_helper.dart';
+import 'package:musync_and/database/database_helper.dart';
+import 'package:musync_and/helpers/up_desup_playlist_helper.dart';
 import 'package:musync_and/services/ekosystem.dart';
 import 'package:musync_and/services/fetch_songs.dart';
 import 'package:musync_and/services/folder_visibility.dart';
@@ -527,26 +528,12 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
     final tag = mscAudPl.actlist.viewingPlaylist.tag;
     final visibleIds = songsNow.map((song) => song.id).toSet();
 
-    for (final id in idsMscs) {
-      MediaItem? song;
-      for (final candidate in [
-        ...mscAudPl.actlist.songsAllPlaylist,
-        ...mscAudPl.actlist.songsAll,
-      ]) {
-        if (candidate.id == id) {
-          song = candidate;
-          break;
-        }
-      }
-      if (song == null) continue;
-      await mscAudPl.updateSongUpState(
-        playlistTag: tag,
-        song: song,
-        isUp: isUp,
-        bulk: isUp,
-        updateQueue: false,
-      );
-    }
+    await UpDesupPlaylistHelper.setMany(
+      playlistId: tag,
+      musicIds: idsMscs,
+      songs: [...mscAudPl.actlist.songsAllPlaylist, ...mscAudPl.actlist.songsAll],
+      isUp: isUp,
+    );
 
     if (tag == mscAudPl.actlist.atualPlaylist.value.tag) {
       await mscAudPl.refreshUpButton();

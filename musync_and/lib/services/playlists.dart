@@ -4,7 +4,7 @@ import 'package:audiotags/audiotags.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
-import 'package:musync_and/helpers/database_helper.dart';
+import 'package:musync_and/database/database_helper.dart';
 import 'package:musync_and/helpers/enum_helpers.dart';
 
 class Playlists {

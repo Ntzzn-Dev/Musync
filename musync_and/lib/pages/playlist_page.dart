@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:musync_and/helpers/enum_helpers.dart';
 import 'package:musync_and/services/actionlist.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
-import 'package:musync_and/helpers/database_helper.dart';
+import 'package:musync_and/database/database_helper.dart';
 import 'package:musync_and/services/ekosystem.dart';
 import 'package:musync_and/services/playlists.dart';
 import 'package:musync_and/themes.dart';

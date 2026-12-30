@@ -11,7 +11,8 @@ import 'package:musync_and/helpers/artwork_helper.dart';
 import 'package:musync_and/audit/image_flow/image_audit.dart';
 import 'package:musync_and/services/actionlist.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
-import 'package:musync_and/helpers/database_helper.dart';
+import 'package:musync_and/database/database_helper.dart';
+import 'package:musync_and/helpers/up_desup_playlist_helper.dart';
 import 'package:musync_and/services/ekosystem.dart';
 import 'package:musync_and/services/media_atual.dart';
 import 'package:musync_and/services/playlists.dart';
@@ -62,33 +63,17 @@ class MusyncAudioHandler extends BaseAudioHandler
     }
   }
 
-  String? _lastUpedId;
-  String? _upPlaylistTag;
-  int _upRequest = 0;
-
   Future<void> refreshUpButton() async {
-    final request = ++_upRequest;
-    final tag = actlist.atualPlaylist.value.tag;
-    if (_upPlaylistTag != tag) {
-      _upPlaylistTag = tag;
-      if (_lastUpedId != null) {
-        _lastUpedId = null;
-        _broadcastState();
-      }
-    }
-
-    try {
-      final id = await DatabaseHelper.instance.lastUpedId(tag);
-      if (request != _upRequest || id == _lastUpedId) return;
-      _lastUpedId = id;
-      _broadcastState();
-    } catch (error, stackTrace) {
-      log('Erro ao atualizar o botão Upar: $error', stackTrace: stackTrace);
-    }
+    await UpDesupPlaylistHelper.refreshUpButton(
+      playlistId: actlist.atualPlaylist.value.tag,
+      onChanged: _broadcastState,
+    );
   }
 
   MediaControl get upButton {
-    final lastUped = _lastUpedId != null && _lastUpedId == mediaItem.value?.id;
+    final lastUped =
+        UpDesupPlaylistHelper.lastUpedId != null &&
+        UpDesupPlaylistHelper.lastUpedId == mediaItem.value?.id;
     return MediaControl.custom(
       androidIcon:
           lastUped ? 'drawable/ic_up_pressed' : 'drawable/ic_up_default',
@@ -156,37 +141,26 @@ class MusyncAudioHandler extends BaseAudioHandler
     bool updateQueue = true,
   }) async {
     final tag = playlistTag ?? actlist.atualPlaylist.value.tag;
+
     final MediaItem targetSong;
     if (song != null) {
       targetSong = song;
     } else {
       final index = currentIndex.value;
       final currentSongs = actlist.getMediaItemsFromQueue();
-      if (index < 0 || index >= currentSongs.length) return null;
+      if (index < 0 || index >= currentSongs.length) {
+        return null;
+      }
       targetSong = currentSongs[index];
     }
 
-    if (isUp) {
-      if (bulk) {
-        await DatabaseHelper.instance.upInPlaylistForBulk(
-          tag,
-          targetSong.id,
-          targetSong.title,
-        );
-      } else {
-        await DatabaseHelper.instance.upInPlaylist(
-          tag,
-          targetSong.id,
-          targetSong.title,
-        );
-      }
-    } else {
-      await DatabaseHelper.instance.desupInPlaylist(
-        tag,
-        targetSong.id,
-        targetSong.title,
-      );
-    }
+    await UpDesupPlaylistHelper.set(
+      playlistId: tag,
+      musicId: targetSong.id,
+      title: targetSong.title,
+      isUp: isUp,
+      bulk: bulk,
+    );
 
     if (updateQueue && tag == actlist.atualPlaylist.value.tag) {
       refreshUpButton();

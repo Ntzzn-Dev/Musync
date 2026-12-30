@@ -7,7 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:musync_and/helpers/enum_helpers.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
-import 'package:musync_and/helpers/database_helper.dart';
+import 'package:musync_and/database/database_helper.dart';
+import 'package:musync_and/helpers/up_desup_playlist_helper.dart';
 import 'package:musync_and/services/playlists.dart';
 import 'package:musync_and/helpers/artwork_helper.dart';
 import 'package:musync_and/themes.dart';
@@ -751,23 +752,22 @@ class _ListContentState extends ListContentState {
                                     onPressed: () async {
                                       final tag =
                                           mscAudPl.actlist.viewingPlaylist.tag;
-                                      final isUp = await DatabaseHelper.instance
-                                          .isLastUped(
-                                            idMsc: item.id,
-                                            idPlaylist: tag,
-                                          );
+                                      final isUp = await UpDesupPlaylistHelper.isLatest(
+                                        musicId: item.id,
+                                        playlistId: tag,
+                                        isUp: true,
+                                      );
                                       final isCheck = mscAudPl.checkpoint
                                           .isCheckpoint(
                                             currentMusic: index,
                                             currentSetList: tag,
                                           );
 
-                                      final isDesup = await DatabaseHelper
-                                          .instance
-                                          .isLastDesuped(
-                                            idMsc: item.id,
-                                            idPlaylist: tag,
-                                          );
+                                      final isDesup = await UpDesupPlaylistHelper.isLatest(
+                                        musicId: item.id,
+                                        playlistId: tag,
+                                        isUp: false,
+                                      );
 
                                       final currentItem = mscAudPl.actlist.songsAll.firstWhereOrNull(
                                               (song) => song.id == item.id) ?? item;

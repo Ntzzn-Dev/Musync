@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:musync_and/dtos/folder_dto.dart';
 import 'package:musync_and/helpers/menu_helper.dart';
-import 'package:musync_and/helpers/database_helper.dart';
+import 'package:musync_and/database/database_helper.dart';
 import 'package:musync_and/helpers/preferences_helper.dart';
 import 'package:musync_and/pages/swipe_page.dart';
 import 'package:musync_and/services/playlists.dart';

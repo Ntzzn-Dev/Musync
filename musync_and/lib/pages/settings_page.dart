@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
-import 'package:musync_and/helpers/database_helper.dart';
+import 'package:musync_and/helpers/up_desup_playlist_helper.dart';
 import 'package:musync_and/helpers/preferences_helper.dart';
 import 'package:musync_and/helpers/update_helper.dart';
 import 'package:musync_and/services/app_updater.dart';
@@ -26,7 +26,7 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   final TextEditingController _playlistDefault = TextEditingController();
   final TextEditingController _dirDownload = TextEditingController();
-  ValueNotifier<List<bool>> _modeBattery = ValueNotifier([false, false, true]);
+  final ValueNotifier<List<bool>> _modeBattery = ValueNotifier([false, false, true]);
   bool _checkingUpdates = false;
   bool _exportingImageLog = false;
   bool _checkUpdatesOnLaunch = false;
@@ -382,8 +382,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               message: "Deseja remover os ups de todas as playlists?",
                             );
                             if (pode) {
-                              await DatabaseHelper.instance
-                                  .unupInAllPlaylists();
+                              await UpDesupPlaylistHelper.clearAll();
                               await mscAudPl.refreshUpButton();
                             }
                           },
@@ -419,9 +418,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               message: "Deseja remover todos os ups de \"${mscAudPl.actlist.atualPlaylist.value.title}\"",
                             );
                             if (pode) {
-                              await DatabaseHelper.instance.unupInPlaylist(
-                                mscAudPl.actlist.atualPlaylist.value.tag,
-                              );
+                              await UpDesupPlaylistHelper.clearPlaylist(mscAudPl.actlist.atualPlaylist.value.tag);
                               await mscAudPl.refreshUpButton();
                             }
                           },
