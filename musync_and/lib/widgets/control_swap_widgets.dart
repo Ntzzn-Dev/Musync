@@ -23,7 +23,10 @@ class _ControlSwapWidgetsState extends State<ControlSwapWidgets> {
         if (currentIndex < 0 || currentIndex >= queue.length) {
           return buildButton(
             icon: Icon(isUp ? Icons.favorite_border : Icons.heart_broken_outlined, size: 45),
-            onPressed: () async => mscAudPl.updateSongUpState(isUp: isUp),
+            onPressed: () async {
+              await mscAudPl.updateSongUpState(isUp: isUp);
+              if (mounted) setState(() {});
+            },
             aspect: 1,
             flex: 1,
           );
@@ -49,7 +52,10 @@ class _ControlSwapWidgetsState extends State<ControlSwapWidgets> {
                       : Icons.heart_broken_outlined,
                   size: 45,
                 ),
-                onPressed: () async => mscAudPl.updateSongUpState(isUp: isUp),
+                onPressed: () async {
+                  await mscAudPl.updateSongUpState(isUp: isUp);
+                  if (mounted) setState(() {});
+                },
                 aspect: 1,
                 flex: 1,
                 backgroundColor: isActive ? colors.primary : null,

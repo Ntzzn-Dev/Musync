@@ -62,6 +62,8 @@ class _PlaylistPageState extends State<PlaylistPage> {
       ),
     );
 
+    switchOrderPlaylist(modeAtual);
+
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
 

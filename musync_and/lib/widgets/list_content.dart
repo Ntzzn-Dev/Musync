@@ -314,37 +314,13 @@ class _ListContentState extends ListContentState {
     required bool isUp,
   }) async {
     final tag = mscAudPl.actlist.viewingPlaylist.tag;
-    final queueReordered = await mscAudPl.updateSongUpState(
+    await mscAudPl.updateSongUpState(
       playlistTag: tag,
       song: item,
       isUp: isUp,
     );
 
     if (!mounted) return;
-    final visibleIds = mutableSongs.map((song) => song.id).toSet();
-    final songsToReorder =
-        listaEmUso ? mscAudPl.actlist.getMediaItemsFromQueue() : mutableSongs;
-    final reordered =
-        queueReordered ??
-        await DatabaseHelper.instance.reorderToUp(tag, songsToReorder);
-
-    if (!mounted) return;
-    await widget.onModeChanged(ModeOrderEnum.up);
-    if (!mounted) return;
-
-    setState(() {
-      mode = ModeOrderEnum.up;
-      if (listaEmUso) {
-        if (queueReordered == null) {
-          mscAudPl.reorganizeQueue(songs: reordered);
-        }
-        mutableSongs =
-            reordered.where((song) => visibleIds.contains(song.id)).toList();
-      } else {
-        mutableSongs = reordered;
-      }
-    });
-    await _loadUpSlices();
   }
 
   void showSpec(MediaItem item) async {
@@ -495,10 +471,7 @@ class _ListContentState extends ListContentState {
 
   double _offsetForIndex(int index) {
     double offset = index * 65.0;
-    if (mode == ModeOrderEnum.manual ||
-        (mode != ModeOrderEnum.up && !(widget.showSlices ?? true))) {
-      return offset;
-    }
+    if (!(widget.showSlices ?? true)) return offset;
 
     for (var i = 0; i <= index; i++) {
       if (i == 0 ||
@@ -521,7 +494,7 @@ class _ListContentState extends ListContentState {
     if (mode == ModeOrderEnum.titleZA || mode == ModeOrderEnum.titleAZ) {
       return item.title.isEmpty ? '' : item.title[0].toUpperCase();
     }
-    return '';
+    return 'Manual';
   }
 
   Widget _artworkFor(MediaItem item) {
@@ -607,9 +580,7 @@ class _ListContentState extends ListContentState {
                   ? const Color.fromARGB(96, 243, 159, 34)
                   : null;
 
-          bool showSliceHeader =
-              mode == ModeOrderEnum.up ||
-              (mode != ModeOrderEnum.manual && (widget.showSlices ?? true));
+          bool showSliceHeader = widget.showSlices ?? true;
 
           List<Widget> children = [];
 
@@ -618,6 +589,7 @@ class _ListContentState extends ListContentState {
             final previousSlice =
                 index > 0 ? _sliceFor(mutableSongs[index - 1]) : '';
             showSliceHeader = index == 0 || currentSlice != previousSlice;
+
 
             if (showSliceHeader) {
               children.add(

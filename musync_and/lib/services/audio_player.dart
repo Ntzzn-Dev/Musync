@@ -133,7 +133,7 @@ class MusyncAudioHandler extends BaseAudioHandler
     }
   }
 
-  Future<List<MediaItem>?> updateSongUpState({
+  Future<void> updateSongUpState({
     String? playlistTag,
     MediaItem? song,
     required bool isUp,
@@ -149,7 +149,7 @@ class MusyncAudioHandler extends BaseAudioHandler
       final index = currentIndex.value;
       final currentSongs = actlist.getMediaItemsFromQueue();
       if (index < 0 || index >= currentSongs.length) {
-        return null;
+        return;
       }
       targetSong = currentSongs[index];
     }
@@ -163,32 +163,8 @@ class MusyncAudioHandler extends BaseAudioHandler
     );
 
     if (updateQueue && tag == actlist.atualPlaylist.value.tag) {
-      refreshUpButton();
+      await refreshUpButton();
     }
-
-    final playlistId = int.tryParse(tag);
-    if (playlistId != null) {
-      await DatabaseHelper.instance.updatePlaylist(
-        playlistId,
-        orderMode: enumToInt(ModeOrderEnum.up),
-      );
-    }
-
-    if (!updateQueue || tag != actlist.atualPlaylist.value.tag) return null;
-
-    final reordered = await DatabaseHelper.instance.reorderToUp(
-      tag,
-      actlist.getMediaItemsFromQueue(),
-    );
-    if (reordered.isEmpty) return null;
-
-    reorganizeQueue(songs: reordered);
-    if (actlist.viewingPlaylist.tag == tag) {
-      actlist.songsAllPlaylist = reordered;
-    }
-
-    queueOrderVersion.value++;
-    return reordered;
   }
 
   Future<void> searchPlaylists() async {
