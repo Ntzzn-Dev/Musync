@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 import 'dart:io';
 import 'package:audio_service/audio_service.dart';
@@ -45,7 +46,7 @@ Future<void> playNext(bool auto) async {
     if (eko.conected.value) {
       mscAudPl.sendMediaIndex(nextIndex);
     } else {
-      await mscAudPl.setCurrentTrack(index: nextIndex);
+      mscAudPl.setCurrentTrack(index: nextIndex);
       mscAudPl.play();
     }
   }
@@ -205,6 +206,7 @@ Future<void> deletarMusicas(
       await file.delete();
 
       await DatabaseHelper.instance.deleteMusicTrigger(item.id);
+      await mscAudPl.refreshUpButton();
     } catch (e, stack) {
       log('Erro: $e | $stack');
     }

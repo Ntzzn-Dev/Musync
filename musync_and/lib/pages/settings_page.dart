@@ -384,6 +384,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             if (pode) {
                               await DatabaseHelper.instance
                                   .unupInAllPlaylists();
+                              await mscAudPl.refreshUpButton();
                             }
                           },
                           child: Icon(Icons.close),
@@ -421,6 +422,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               await DatabaseHelper.instance.unupInPlaylist(
                                 mscAudPl.actlist.atualPlaylist.value.tag,
                               );
+                              await mscAudPl.refreshUpButton();
                             }
                           },
                           child: Icon(Icons.close),

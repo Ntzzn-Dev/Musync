@@ -62,19 +62,33 @@ class MusyncAudioHandler extends BaseAudioHandler
     }
   }
 
-  Future<MediaControl> getUpButton() async {
-    bool lastUped = false;
+  String? _lastUpedId;
+  String? _upPlaylistTag;
+  int _upRequest = 0;
 
-    if (!actlist.queueIsEmpty()) {
-      final song = actlist.getMusicAtual(currentIndex.value);
-      if (song != null) {
-        lastUped = await DatabaseHelper.instance.isLastUped(
-          idMsc: song.id,
-          idPlaylist: actlist.atualPlaylist.value.tag,
-        );
+  Future<void> refreshUpButton() async {
+    final request = ++_upRequest;
+    final tag = actlist.atualPlaylist.value.tag;
+    if (_upPlaylistTag != tag) {
+      _upPlaylistTag = tag;
+      if (_lastUpedId != null) {
+        _lastUpedId = null;
+        _broadcastState();
       }
     }
 
+    try {
+      final id = await DatabaseHelper.instance.lastUpedId(tag);
+      if (request != _upRequest || id == _lastUpedId) return;
+      _lastUpedId = id;
+      _broadcastState();
+    } catch (error, stackTrace) {
+      log('Erro ao atualizar o botão Upar: $error', stackTrace: stackTrace);
+    }
+  }
+
+  MediaControl get upButton {
+    final lastUped = _lastUpedId != null && _lastUpedId == mediaItem.value?.id;
     return MediaControl.custom(
       androidIcon:
           lastUped ? 'drawable/ic_up_pressed' : 'drawable/ic_up_default',
@@ -83,7 +97,11 @@ class MusyncAudioHandler extends BaseAudioHandler
     );
   }
 
-  void _broadcastState([PlaybackEvent? event]) async {
+  ProgressiveAudioSource? _loadingSource;
+
+  void _broadcastState([PlaybackEvent? event]) {
+    final state = audPl.processingState;
+    final switching = _loadingSource != null && state == ProcessingState.idle;
     playbackState.add(
       playbackState.value.copyWith(
         controls: [
@@ -91,7 +109,7 @@ class MusyncAudioHandler extends BaseAudioHandler
           MediaControl.skipToPrevious,
           if (audPl.playing) MediaControl.pause else MediaControl.play,
           MediaControl.skipToNext,
-          await getUpButton(),
+          upButton,
         ],
         systemActions: const {
           MediaAction.seek,
@@ -106,7 +124,7 @@ class MusyncAudioHandler extends BaseAudioHandler
               ProcessingState.buffering: AudioProcessingState.buffering,
               ProcessingState.ready: AudioProcessingState.ready,
               ProcessingState.completed: AudioProcessingState.completed,
-            }[audPl.processingState]!,
+            }[switching ? ProcessingState.loading : state]!,
         playing: audPl.playing,
         updatePosition: audPl.position,
         bufferedPosition: audPl.bufferedPosition,
@@ -170,6 +188,10 @@ class MusyncAudioHandler extends BaseAudioHandler
       );
     }
 
+    if (updateQueue && tag == actlist.atualPlaylist.value.tag) {
+      refreshUpButton();
+    }
+
     final playlistId = int.tryParse(tag);
     if (playlistId != null) {
       await DatabaseHelper.instance.updatePlaylist(
@@ -192,7 +214,6 @@ class MusyncAudioHandler extends BaseAudioHandler
     }
 
     queueOrderVersion.value++;
-    _broadcastState();
     return reordered;
   }
 
@@ -279,26 +300,27 @@ class MusyncAudioHandler extends BaseAudioHandler
     if (actlist.queueIsEmpty()) return;
     currentIndex.value = index;
     final item = actlist.queueList[index];
-    item.execute();
+    await item.execute();
   }
 
-  bool _executando = false;
-
   Future<void> executeMusic(ProgressiveAudioSource src, MediaItem item) async {
-    if (!_executando) {
-      _executando = true;
-      await audPl.pause();
+    _loadingSource = src;
+    ImageAudit.record('notification.publish.executeMusic', item);
+    mediaItem.add(item);
+    unawaited(_resolveAndPublishArt(item));
+    try {
       await audPl.setAudioSource(src);
-      ImageAudit.record('notification.publish.executeMusic', item);
-      mediaItem.add(item);
-      _resolveAndPublishArt(item);
-      _executando = false;
-
-      final currentItem = actlist.getMusicAtual(currentIndex.value);
-      if (currentItem != null && item.id != currentItem.id) {
-        final item = actlist.queueList[currentIndex.value];
-        item.execute();
-        play();
+    } on PlayerException catch (error, stackTrace) {
+      log('Erro ao carregar a música: $error', stackTrace: stackTrace);
+      if (_loadingSource == src) {
+        await pause();
+      }
+    } finally {
+      if (_loadingSource == src) {
+        _loadingSource = null;
+        if (audPl.processingState == ProcessingState.idle) {
+          _broadcastState();
+        }
       }
     }
   }
@@ -331,6 +353,8 @@ class MusyncAudioHandler extends BaseAudioHandler
 
     await searchPlaylists();
 
+    actlist.atualPlaylist.addListener(refreshUpButton);
+    refreshUpButton();
     audPl.playbackEventStream.listen(_broadcastState);
 
     setCurrentTrack();
@@ -489,6 +513,7 @@ class MusyncAudioHandler extends BaseAudioHandler
   @override
   Future<void> stop() async {
     _idleTimer?.cancel();
+    _loadingSource = null;
     await audPl.stop();
     await super.stop();
   }
@@ -553,6 +578,7 @@ class MusyncAudioHandler extends BaseAudioHandler
     currentIndex.value = index;
     ImageAudit.record('notification.publish.setMediaIndex', item);
     mediaItem.add(item);
+    _broadcastState();
     _resolveAndPublishArt(item);
   }
 
@@ -566,7 +592,7 @@ class MusyncAudioHandler extends BaseAudioHandler
     if (audPl.position > Duration(seconds: 5)) {
       await audPl.seek(Duration.zero);
     } else {
-      playPrevious();
+      await playPrevious();
     }
   }
 
