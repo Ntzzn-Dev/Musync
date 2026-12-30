@@ -548,6 +548,10 @@ class _MusicPageState extends State<MusicPage> with WidgetsBindingObserver {
       );
     }
 
+    if (tag == mscAudPl.actlist.atualPlaylist.value.tag) {
+      await mscAudPl.refreshUpButton();
+    }
+
     final reordered = await DatabaseHelper.instance.reorderToUp(
       tag,
       mscAudPl.actlist.songsAllPlaylist,
