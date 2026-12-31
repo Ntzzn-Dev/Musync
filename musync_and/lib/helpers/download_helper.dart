@@ -30,6 +30,10 @@ class DownloadSpecs {
   static final DownloadSpecs instance = DownloadSpecs._internal();
 
   ValueNotifier<double> progressAtual = ValueNotifier(0);
+  final ValueNotifier<String?> currentVideoId = ValueNotifier(null);
+  final ValueNotifier<Set<String>> completedVideoIds = ValueNotifier({});
+  String? _activeYtDlpProcessId;
+  bool _cancelRequested = false;
   List<DownloadVideoDto> videos = [];
   DownloadVideoDto? searchedVideo;
   int qntDownloads = 0;
@@ -46,6 +50,27 @@ class DownloadSpecs {
 
   void setDirectory(String dir) {
     directory = dir;
+  }
+
+  Future<void> cancelDownloads() async {
+    if (isDownloading.value != DownloadStates.downloading) return;
+
+    _cancelRequested = true;
+    situacao.value = 'Situação: Cancelando download atual...';
+
+    final processId = _activeYtDlpProcessId;
+    if (processId != null) {
+      try {
+        await _youtubeDownloadChannel.invokeMethod<bool>('cancelDownload', {
+          'processId': processId,
+        });
+      } catch (error) {
+        log('Falha ao cancelar o processo yt-dlp', error: error);
+      }
+      return;
+    }
+
+    await FFmpegKit.cancel();
   }
 
   Future<List<DownloadVideoDto>> fetchVideos(String url) async {
@@ -110,6 +135,7 @@ class DownloadSpecs {
       );
       situacao.value = 'Falha no download: $e';
       progressAtual.value = 0;
+      currentVideoId.value = null;
       isDownloading.value = DownloadStates.waiting;
       Error.throwWithStackTrace(Exception(e), stackTrace);
     }
@@ -124,23 +150,48 @@ class DownloadSpecs {
     titleAtual.value = 'Titulo';
     authorAtual.value = 'Artista';
     progressAtual.value = 0;
+    currentVideoId.value = null;
+    completedVideoIds.value = {};
   }
 
   Future<void> startDownloads() async {
     directory = _resolveDownloadDirectory().path;
+    _cancelRequested = false;
     isDownloading.value = DownloadStates.downloading;
+    completedVideoIds.value = {};
 
     int qnt = 0;
     situacao.value = 'Situação: 0/${videos.length} Baixados';
 
     for (var video in videos) {
+      if (_cancelRequested) break;
+      currentVideoId.value = video.id;
       titleAtual.value = video.title;
       authorAtual.value = video.author;
-      await baixarAudio(video, video.title, video.author);
+
+      try {
+        await baixarAudio(video, video.title, video.author);
+      } catch (_) {
+        if (_cancelRequested) break;
+        rethrow;
+      }
+
+      if (_cancelRequested) break;
       qnt++;
+      completedVideoIds.value = {...completedVideoIds.value, video.id};
       situacao.value = 'Situação: $qnt/${videos.length} Baixados';
     }
 
+    currentVideoId.value = null;
+
+    if (_cancelRequested) {
+      videos = [];
+      progressAtual.value = 0;
+      _cancelRequested = false;
+      situacao.value = 'Situação: Downloads cancelados.';
+      isDownloading.value = DownloadStates.waiting;
+      return;
+    }
     isDownloading.value = DownloadStates.finished;
   }
 
@@ -164,8 +215,10 @@ class DownloadSpecs {
     String title,
     String artist,
   ) async {
+    if (_cancelRequested) return;
     directory = _resolveDownloadDirectory().path;
     await accessStorage();
+    if (_cancelRequested) return;
 
     progressAtual.value = 0.1;
     progressAtual.value = 0;
@@ -190,8 +243,10 @@ class DownloadSpecs {
     } catch (_) {
       _cleanPartialFailedDownloads(sourcePath, mp3TempPath, videoId);
 
-      final completed = File(mp3path);
-      if (await completed.exists()) await completed.delete();
+      if (!_cancelRequested) {
+        final completed = File(mp3path);
+        if (await completed.exists()) await completed.delete();
+      }
       progressAtual.value = 0;
 
       rethrow;
@@ -276,6 +331,7 @@ class DownloadSpecs {
 
   Future<String> _downloadWithYtDlp(String videoId) async {
     final processId = '${DateTime.now().microsecondsSinceEpoch}_$videoId';
+    _activeYtDlpProcessId = processId;
     var lastProgress = '';
     Timer? stalledTimer;
     var cancelledForStall = false;
@@ -343,6 +399,9 @@ class DownloadSpecs {
     } finally {
       stalledTimer?.cancel();
       await subscription.cancel();
+      if (_activeYtDlpProcessId == processId) {
+        _activeYtDlpProcessId = null;
+      }
     }
   }
 

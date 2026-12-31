@@ -1,7 +1,7 @@
 name: musync_and
 description: "Um aplicativo mobile com capacidade de organizar musicas locais, reproduzi-las, baixar e transferir as musicas entre plataformas."
 publish_to: "none" 
-version: 6.10.4+5
+version: 6.10.5+5
 
 environment:
   sdk: ^3.7.2
@@ -27,6 +27,7 @@ dependencies:
   audiotags: ^1.4.5
   ffmpeg_kit_flutter_new: ^3.2.0
   share_plus: ^11.0.0
+  file_picker: ^11.0.3
   web_socket_channel: ^3.0.3
   volume_controller: ^2.0.5
   mobile_scanner: ^7.1.3

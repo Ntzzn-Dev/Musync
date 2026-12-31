@@ -4,6 +4,8 @@ class DownloadVideoDto {
     required this.title,
     required this.author,
     this.uploadDate,
+    this.duration,
+    this.viewCount,
   });
 
   factory DownloadVideoDto.fromYtDlp(Map<String, dynamic> data) {
@@ -18,12 +20,17 @@ class DownloadVideoDto {
     final artist = (data['channel'] ?? data['uploader'] ?? data['creator'] ?? '')
         .toString();
     final uploadDate = _parseUploadDate(data['upload_date']);
+    final rawDuration = data['duration'];
+    final duration = rawDuration is num ? Duration(seconds: rawDuration.round()) : null;
+    final viewCount = num.tryParse(data['view_count']?.toString() ?? '')?.toInt();
 
     return DownloadVideoDto(
       id: id,
       title: title,
       author: artist,
       uploadDate: uploadDate,
+      duration: duration,
+      viewCount: viewCount,
     );
   }
 
@@ -31,6 +38,8 @@ class DownloadVideoDto {
   final String title;
   final String author;
   final DateTime? uploadDate;
+  final Duration? duration;
+  final int? viewCount;
 }
 
 DateTime? _parseUploadDate(dynamic value) {

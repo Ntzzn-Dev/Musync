@@ -560,7 +560,6 @@ Todas as mudanças neste projeto serão documentadas aqui.
 ### TO FUTURE VERSIONS  
 + Melhorar auditoria para pegar mais casos sem pesar a performance.  
 + Refatorar local_auditor, muitas variaveis desnecessárias/complexas.  
-+ Remover tela de manutenção do download.  
 + Adicionar sign in na tela de download para evitar erro de bot.  
 
 + Repensar conceito de setList dinamica.  

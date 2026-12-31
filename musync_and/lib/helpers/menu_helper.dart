@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:musync_and/helpers/enum_helpers.dart';
 import 'package:musync_and/pages/control_page.dart';
-import 'package:musync_and/pages/maintenance_page.dart';
+import 'package:musync_and/pages/download_page.dart';
 import 'package:musync_and/pages/settings_page.dart';
 import 'package:musync_and/database/database_helper.dart';
 import 'package:musync_and/helpers/download_helper.dart';
+import 'package:musync_and/dtos/download_video_dto.dart';
 import 'package:musync_and/services/playlists.dart';
 import 'package:musync_and/themes.dart';
 import 'package:musync_and/widgets/popup/popup_add.dart';
@@ -178,6 +179,171 @@ Future<Playlists?> selectPlaylistMenu(
     },
   );
   return pl;
+}
+
+Future<void> showDownloadVideosMenu(
+  BuildContext context,
+  List<DownloadVideoDto> videos,
+) async {
+  if (videos.isEmpty) return;
+
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (sheetContext) => FractionallySizedBox(
+      heightFactor: 0.45,
+      child: Container(
+        padding: const EdgeInsets.only(top: 20),
+        decoration: BoxDecoration(
+          color: Theme.of(sheetContext).scaffoldBackgroundColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: [
+                  const SizedBox(width: 48),
+                  Expanded(
+                    child: Text(
+                      'Músicas para baixar [${videos.length}]',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(sheetContext).colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                  ValueListenableBuilder<DownloadStates>(
+                    valueListenable: DownloadSpecs.instance.isDownloading,
+                    builder: (context, state, _) {
+                      if (state != DownloadStates.downloading) {
+                        return const SizedBox(width: 48);
+                      }
+                      return IconButton(
+                        tooltip: 'Cancelar downloads',
+                        onPressed: DownloadSpecs.instance.cancelDownloads,
+                        icon: const Icon(Icons.cancel_outlined),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: videos.length,
+                itemBuilder: (context, index) {
+                  final video = videos[index];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: Image.network(
+                            'https://img.youtube.com/vi/${video.id}/hqdefault.jpg',
+                            width: 72,
+                            height: 42,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) => Container(
+                              width: 72,
+                              height: 42,
+                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                              child: Icon(
+                                Icons.smart_display_outlined,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                video.title,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                video.author,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                        ValueListenableBuilder<Set<String>>(
+                          valueListenable:
+                              DownloadSpecs.instance.completedVideoIds,
+                          builder: (context, completedIds, _) {
+                            if (completedIds.contains(video.id)) {
+                              return Icon(
+                                Icons.download_done_rounded,
+                                color: Theme.of(context).colorScheme.primary,
+                              );
+                            }
+
+                            return ValueListenableBuilder<String?>(
+                              valueListenable:
+                                  DownloadSpecs.instance.currentVideoId,
+                              builder: (context, currentVideoId, _) {
+                                if (currentVideoId != video.id) {
+                                  return Icon(
+                                    Icons.download_rounded,
+                                    color: Theme.of(context).colorScheme.primary,
+                                  );
+                                }
+
+                                return ValueListenableBuilder<double>(
+                                  valueListenable:
+                                      DownloadSpecs.instance.progressAtual,
+                                  builder: (context, progress, _) => SizedBox(
+                                    width: 42,
+                                    child: Text(
+                                      '${progress.round()}%',
+                                      textAlign: TextAlign.end,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: Theme.of(context).colorScheme.primary,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 Future<bool> insertPlaylistMenu(
@@ -502,9 +668,7 @@ List<Widget> routesMenu({
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => const MaintenancePage(
-              info: 'A tela de downloads está temporariamente em manutenção.',
-            ), // DownloadPage(),
+            builder: (context) => const DownloadPage(),
             settings: const RouteSettings(name: 'download'),
           ),
         ).then((_) => onDownloadComplete());

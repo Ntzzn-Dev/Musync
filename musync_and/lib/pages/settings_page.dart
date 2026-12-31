@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:musync_and/helpers/audio_player_helper.dart';
 import 'package:musync_and/helpers/up_desup_playlist_helper.dart';
 import 'package:musync_and/helpers/preferences_helper.dart';
@@ -89,6 +90,20 @@ class _SettingsPageState extends State<SettingsPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Preferências salvas.')),
     );
+  }
+
+  Future<void> _pickDownloadDirectory() async {
+    try {
+      final selectedDirectory = await FilePicker.getDirectoryPath();
+      if (selectedDirectory == null || !mounted) return;
+
+      setState(() => _dirDownload.text = selectedDirectory);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Não foi possível selecionar a pasta.')),
+      );
+    }
   }
 
   Future<void> _checkForUpdates() async {
@@ -301,11 +316,16 @@ class _SettingsPageState extends State<SettingsPage> {
                           context,
                         ).extension<CustomColors>()?.textForce,
                   ),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Diretório para downloads',
-                    contentPadding: EdgeInsets.symmetric(
+                    contentPadding: const EdgeInsets.symmetric(
                       vertical: 8,
                       horizontal: 12,
+                    ),
+                    suffixIcon: IconButton(
+                      tooltip: 'Buscar pasta',
+                      onPressed: _pickDownloadDirectory,
+                      icon: const Icon(Icons.folder_open_outlined),
                     ),
                   ),
                 ),
